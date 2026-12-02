@@ -3,6 +3,7 @@ use crate::gui::home::Home;
 use crate::gui::video::Video;
 use crate::gui::image::Image;
 use crate::gui::music::Music;
+use crate::gui::music::Artists;
 use crate::gui::plugin::Plugin;
 use crate::gui::settings::Settings;
 use crate::gui::misc::{Series, Iptv, PageNotFound};
@@ -22,6 +23,8 @@ pub enum Route {
 
     #[route("/music")]
     Music {},
+    #[route("/music/artists")]
+    Artists {},
     #[route("/music/downloads")]
     DownloadHistory {},
 

@@ -1,6 +1,7 @@
 use crate::music_download::history;
 use crate::constants::LOG_FILE;
 use crate::logger::logger::Logger;
+use std::collections::HashSet;
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -403,14 +404,21 @@ pub async fn download_all(tasks: Vec<DownloadTask>, max_parallel: usize) {
 
 /// Download tasks sequentially and report progress after each track.
 /// Unlike `download_all`, this deliberately does not spawn parallel playlist jobs.
-pub async fn download_all_with_progress<F>(tasks: Vec<DownloadTask>, mut on_progress: F)
+pub async fn download_all_with_progress<F>(
+    tasks: Vec<DownloadTask>,
+    mut on_progress: F,
+) -> Vec<String>
 where
     F: FnMut(DownloadProgress),
 {
     let total = tasks.len();
+    let mut downloaded_paths = Vec::new();
     for (index, task) in tasks.into_iter().enumerate() {
-        download_one_with_progress(task, index + 1, total, &mut on_progress).await;
+        downloaded_paths.extend(
+            download_one_with_progress(task, index + 1, total, &mut on_progress).await,
+        );
     }
+    downloaded_paths
 }
 
 async fn download_one_with_progress<F>(
@@ -418,7 +426,7 @@ async fn download_one_with_progress<F>(
     playlist_index: usize,
     playlist_count: usize,
     on_progress: &mut F,
-)
+) -> Vec<String>
 where
     F: FnMut(DownloadProgress),
 {
@@ -435,7 +443,7 @@ where
         progress.status = "Playlist déjà présente dans l'historique".to_string();
         progress.skipped = 1;
         on_progress(progress);
-        return;
+        return Vec::new();
     }
 
     logger.debug(&format!("[{}/{}] Expanding URL: {}", playlist_index, playlist_count, task.url));
@@ -452,7 +460,7 @@ where
         progress.failed = 1;
         progress.status = "Aucun titre trouvé — échec de la playlist".to_string();
         on_progress(progress);
-        return;
+        return Vec::new();
     }
 
     logger.debug(&format!("[{}/{}] Found {} track(s)", playlist_index, playlist_count, tracks.len()));
@@ -464,9 +472,9 @@ where
         .unwrap_or_else(|| "Unknown Album".to_string());
     let album_dir = format!("{}/{}", task.output, album_folder);
 
+    let thumbnail_url = tracks.iter().find_map(|track| track.thumbnail.clone());
     let jpeg_thumbnail: Option<Vec<u8>> = {
-        let thumb_url = tracks.iter().find_map(|t| t.thumbnail.as_ref());
-        match thumb_url {
+        match thumbnail_url.as_deref() {
             Some(url) => match download_image(url).await {
                 Some(data) => {
                     let (jpeg, _) = ensure_jpeg(data);
@@ -481,6 +489,9 @@ where
         }
     };
 
+    let mut downloaded_track_urls = Vec::new();
+    let mut downloaded_file_paths = Vec::new();
+    let mut seen_track_urls = HashSet::new();
     for (track_index, track_info) in tracks.iter().enumerate() {
         progress.current_track = track_index + 1;
         progress.current_track_title = track_info.title.clone().unwrap_or_else(|| "Titre inconnu".to_string());
@@ -497,7 +508,7 @@ where
             }
         };
 
-        if history::contains(&track_url) {
+        if history::contains(&track_url) || !seen_track_urls.insert(track_url.clone()) {
             logger.debug(&format!("Track {} already downloaded, skipping", track_index + 1));
             progress.skipped += 1;
             progress.status = "Titre déjà téléchargé — ignoré".to_string();
@@ -539,13 +550,14 @@ where
                     }
                 }
                 tag_file(&file_path, track_info, task.album.as_deref(), jpeg_thumbnail.as_deref());
-                if let Err(error) = history::add(
-                    &track_url,
-                    &progress.current_track_title,
-                    &playlist_name,
-                    &artist_name,
-                ) {
-                    logger.error(&format!("Unable to save download history: {error}"));
+                downloaded_track_urls.push(track_url);
+                if Path::new(&file_path).is_file() {
+                    downloaded_file_paths.push(file_path.clone());
+                } else {
+                    logger.error(&format!(
+                        "Downloaded track output could not be found: {}",
+                        file_path
+                    ));
                 }
                 progress.downloaded += 1;
                 progress.status = "Titre téléchargé".to_string();
@@ -565,12 +577,25 @@ where
         on_progress(progress.clone());
     }
 
+    if !downloaded_track_urls.is_empty() {
+        if let Err(error) = history::add_playlist(
+            &task.url,
+            &downloaded_track_urls,
+            &playlist_name,
+            &artist_name,
+            thumbnail_url.as_deref(),
+        ) {
+            logger.error(&format!("Unable to save download history: {error}"));
+        }
+    }
+
     progress.status = if progress.failed > 0 {
         "Playlist terminée avec des erreurs".to_string()
     } else {
         "Playlist terminée".to_string()
     };
     on_progress(progress);
+    downloaded_file_paths
 }
 
 async fn download_one(task: DownloadTask, index: usize, total: usize) {
@@ -605,9 +630,9 @@ async fn download_one(task: DownloadTask, index: usize, total: usize) {
     let album_dir = format!("{}/{}", task.output, album_folder);
 
     // Download thumbnail once, convert once, reuse for every track
+    let thumbnail_url = tracks.iter().find_map(|track| track.thumbnail.clone());
     let jpeg_thumbnail: Option<Vec<u8>> = {
-        let thumb_url = tracks.iter().find_map(|t| t.thumbnail.as_ref());
-        match thumb_url {
+        match thumbnail_url.as_deref() {
             Some(url) => {
                 println!("  🖼  Downloading album thumbnail once...");
                 match download_image(url).await {
@@ -631,6 +656,8 @@ async fn download_one(task: DownloadTask, index: usize, total: usize) {
         }
     };
 
+    let mut downloaded_track_urls = Vec::new();
+    let mut seen_track_urls = HashSet::new();
     for (track_index, track_info) in tracks.iter().enumerate() {
         let track_url = match &track_info.webpage_url {
             Some(u) => u.clone(),
@@ -640,7 +667,7 @@ async fn download_one(task: DownloadTask, index: usize, total: usize) {
             }
         };
 
-        if history::contains(&track_url) {
+        if history::contains(&track_url) || !seen_track_urls.insert(track_url.clone()) {
             logger.debug(&format!("  Track {}: already downloaded, skipping", track_index + 1));
             continue;
         }
@@ -693,19 +720,23 @@ async fn download_one(task: DownloadTask, index: usize, total: usize) {
 
             // Pass a reference — no clone, no re-download
             tag_file(&file_path, track_info, task.album.as_deref(), jpeg_thumbnail.as_deref());
-            let track_title = track_info
-                .title
-                .as_deref()
-                .unwrap_or("Titre inconnu");
-            if let Err(error) =
-                history::add(&track_url, track_title, &playlist_name, &artist_name)
-            {
-                logger.error(&format!("Unable to save download history: {error}"));
-            }
+            downloaded_track_urls.push(track_url);
 
             logger.debug(&format!("  [{}/{}] Done: {}", track_index + 1, tracks.len(), file_path));
         } else {
             logger.error(&format!("  [{}/{}] Failed", track_index + 1, tracks.len()));
+        }
+    }
+
+    if !downloaded_track_urls.is_empty() {
+        if let Err(error) = history::add_playlist(
+            &task.url,
+            &downloaded_track_urls,
+            &playlist_name,
+            &artist_name,
+            thumbnail_url.as_deref(),
+        ) {
+            logger.error(&format!("Unable to save download history: {error}"));
         }
     }
 

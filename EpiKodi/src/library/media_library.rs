@@ -89,6 +89,13 @@ impl MediaLibrary {
             self.items.insert(row.id, media);
         }
 
+        let media_artists: Vec<_> = self
+            .items
+            .iter()
+            .map(|(id, item)| (*id, item.info().artist))
+            .collect();
+        self.database.sync_media_artists(&media_artists)?;
+
         Ok(())
     }
 
@@ -107,6 +114,43 @@ impl MediaLibrary {
             .map_err(|error| format!("Unable to reload media database: {error}"))?;
 
         Ok(self.items.len())
+    }
+
+    pub fn register_downloaded_audio(&mut self, paths: Vec<String>) -> Result<(), String> {
+        let scanned_media = paths
+            .into_iter()
+            .map(|path| {
+                let media_path = Path::new(&path);
+                if !media_path.is_file() {
+                    return Err(format!("Downloaded audio file does not exist: {path}"));
+                }
+
+                let name = media_path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .ok_or_else(|| format!("Downloaded audio file has an invalid name: {path}"))?
+                    .to_string();
+
+                Ok(ScannedMedia {
+                    path,
+                    name,
+                    duration: 0.0,
+                    media_type: MediaType::Audio,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+
+        if scanned_media.is_empty() {
+            return Ok(());
+        }
+
+        self.database
+            .upsert_media_from_scan(scanned_media)
+            .map_err(|error| format!("Unable to add downloaded audio to the database: {error}"))?;
+        self.load_media_from_database()
+            .map_err(|error| format!("Unable to reload downloaded audio: {error}"))?;
+
+        Ok(())
     }
 
     pub fn update_media_status_and_time(
@@ -573,6 +617,31 @@ mod tests {
                 media_rows: Vec::new(),
             },
         }
+    }
+
+    #[test]
+    fn downloaded_audio_is_added_to_the_database_and_in_memory_library() {
+        let test_dir = std::env::temp_dir().join(format!(
+            "neokodi-downloaded-media-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&test_dir).unwrap();
+        let file_path = test_dir.join("01. New track.mp3");
+        fs::write(&file_path, b"test audio data").unwrap();
+
+        let mut library = test_library(Vec::new());
+        library.database.init_db().unwrap();
+        library
+            .register_downloaded_audio(vec![file_path.to_string_lossy().to_string()])
+            .unwrap();
+
+        let media = library.get_all_media();
+        assert_eq!(media.len(), 1);
+        assert_eq!(media[0].path, file_path.to_string_lossy());
+        assert_eq!(media[0].media_type, MediaType::Audio);
+
+        fs::remove_file(file_path).unwrap();
+        fs::remove_dir(test_dir).unwrap();
     }
 
     #[test]

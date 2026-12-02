@@ -1,9 +1,7 @@
 // ui/music.rs
 
 use super::route::Route;
-use super::types::PlayMode;
-use super::utils::make_url;
-
+use super::types::{MusicPlayback, PluginHistory};
 
 use crate::media::data::{MediaInfo, MediaType};
 use crate::threading::command::Command;
@@ -14,7 +12,6 @@ use dioxus::prelude::*;
 use lofty::file::TaggedFileExt;
 use lofty::picture::PictureType;
 use lofty::probe::Probe;
-use rand::Rng;
 use std::collections::BTreeMap;
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -514,7 +511,7 @@ audio {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-fn album_from_path(path: &str) -> String {
+pub(super) fn album_from_path(path: &str) -> String {
     let norm   = path.replace('\\', "/");
     let needle = MUSIC_ALBUMS_NEEDLE;
     if let Some(idx) = norm.find(needle) {
@@ -537,7 +534,28 @@ fn group_by_album(tracks: &[MediaInfo]) -> BTreeMap<String, Vec<MediaInfo>> {
     map
 }
 
-fn extract_cover_base64(tracks: &[MediaInfo]) -> Option<String> {
+fn tracks_for_playlist(tracks: &[MediaInfo], media_ids: &[i64]) -> Vec<MediaInfo> {
+    media_ids
+        .iter()
+        .filter_map(|id| tracks.iter().find(|track| track.id == *id).cloned())
+        .collect()
+}
+
+fn tracks_for_artist(tracks: &[MediaInfo], artist: &str) -> Vec<MediaInfo> {
+    tracks
+        .iter()
+        .filter(|track| {
+            track
+                .artist
+                .as_deref()
+                .map(|name| name.eq_ignore_ascii_case(artist))
+                .unwrap_or(false)
+        })
+        .cloned()
+        .collect()
+}
+
+pub(super) fn extract_cover_base64(tracks: &[MediaInfo]) -> Option<String> {
     let path   = tracks.first()?.path.clone();
     let tagged = Probe::open(&path).ok()?.guess_file_type().ok()?.read().ok()?;
     let tag    = tagged.primary_tag().or_else(|| tagged.first_tag())?;
@@ -550,22 +568,21 @@ fn extract_cover_base64(tracks: &[MediaInfo]) -> Option<String> {
     Some(format!("data:{};base64,{}", mime, general_purpose::STANDARD.encode(pic.data())))
 }
 
-// ── Small reusable art widget ─────────────────────────────────────────────────
-
 #[derive(Props, Clone, PartialEq)]
 struct CoverProps {
-    src:        Option<String>,
-    class:      String,
-    emoji_size: String, // e.g. "3.5rem"
+    src: Option<String>,
+    class: String,
+    emoji_size: String,
 }
+
 #[component]
 fn Cover(props: CoverProps) -> Element {
     rsx! {
         div { class: "{props.class}",
             style: "font-size: {props.emoji_size};",
             span { "💿" }
-            if let Some(ref s) = props.src {
-                img { src: "{s}", style: "position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;" }
+            if let Some(ref src) = props.src {
+                img { src: "{src}", style: "position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;" }
             }
         }
     }
@@ -575,23 +592,33 @@ fn Cover(props: CoverProps) -> Element {
 
 #[component]
 pub fn Music() -> Element {
+    rsx! { MusicPage { show_downloads: false, show_artists: false } }
+}
+
+#[component]
+pub fn Artists() -> Element {
+    rsx! { MusicPage { show_downloads: false, show_artists: true } }
+}
+
+#[component]
+pub fn MusicPage(show_downloads: bool, show_artists: bool) -> Element {
     let cmd_tx            = use_context::<std::sync::mpsc::Sender<Command>>();
     let list_signal       = use_context::<Signal<Vec<MediaInfo>>>();
-    let root_path_signal  = use_context::<Signal<String>>();
-    let root_path         = root_path_signal();
-    let plugin_history    = use_context::<Signal<Vec<String>>>();
+    let plugin_history    = use_context::<PluginHistory>().0;
     let all_playlists     = use_context::<Signal<Vec<(i64, String)>>>();
+    let artists           = use_context::<Signal<Vec<String>>>();
     let mut loaded_ids_signal = use_context::<Signal<Vec<i64>>>();
+    let playback = use_context::<MusicPlayback>();
+    let mut current_audio = playback.current_audio;
+    let mut queue = playback.queue;
+    let mut open_album = playback.open_album;
+    let mut open_playlist = playback.open_playlist;
+    let mut selected_artist = use_signal(|| Option::<String>::None);
   
     let mut show_download_modal = use_signal(|| false);
     let mut playlist_url = use_signal(|| String::new());
 
-    let mut current_audio            = use_signal(|| Option::<MediaInfo>::None);
-    let mut play_mode                = use_signal(|| PlayMode::Sequential);
-    let mut queue                    = use_signal(|| Vec::<MediaInfo>::new());
-    let mut open_album               = use_signal(|| Option::<String>::None);
     let mut search_text              = use_signal(|| String::new());
-    let mut show_queue_popup         = use_signal(|| false);
     let mut show_playlist_manager    = use_signal(|| false);
     let mut new_playlist_name        = use_signal(|| String::new());
     let mut adding_media_to_playlist = use_signal(|| Option::<i64>::None);
@@ -609,18 +636,13 @@ pub fn Music() -> Element {
                     let _ = tx_init.send(Command::GetArtistMetadataFromPlugin(a.clone()));
                 }
             }
-        }
+
+                    }
     });
 
     let all_audio: Vec<MediaInfo> = list_signal()
         .iter().filter(|i| i.media_type == MediaType::Audio).cloned().collect();
     let albums = group_by_album(&all_audio);
-
-    // Cover for the currently playing track (shown in bottom player)
-    let np_cover = current_audio().as_ref().and_then(|t| {
-        let album = album_from_path(&t.path);
-        albums.get(&album).and_then(|tracks| extract_cover_base64(tracks))
-    });
 
     rsx! {
         style { "{CSS_MUSIC}" }
@@ -640,14 +662,54 @@ pub fn Music() -> Element {
                     Link { to: Route::Home {}, class: "sp-nav-item",
                         span { class: "sp-nav-icon", "🏠" } "Accueil"
                     }
-                    button {
-                        class: "sp-nav-item active",
-                        onclick: move |_| open_album.set(None),
-                        span { class: "sp-nav-icon", "🎵" } "Albums"
+                    if show_downloads {
+                        Link {
+                            to: Route::Music {},
+                            class: "sp-nav-item",
+                            onclick: move |_| {
+                                open_album.set(None);
+                                open_playlist.set(None);
+                                loaded_ids_signal.set(Vec::new());
+                            },
+                            span { class: "sp-nav-icon", "🎵" } "Albums"
+                        }
+                    } else if show_artists {
+                        Link {
+                            to: Route::Music {},
+                            class: "sp-nav-item",
+                            onclick: move |_| {
+                                open_album.set(None);
+                                open_playlist.set(None);
+                                selected_artist.set(None);
+                                loaded_ids_signal.set(Vec::new());
+                            },
+                            span { class: "sp-nav-icon", "🎵" } "Albums"
+                        }
+                    } else {
+                        button {
+                            class: "sp-nav-item active",
+                            onclick: move |_| {
+                                open_album.set(None);
+                                open_playlist.set(None);
+                                selected_artist.set(None);
+                                loaded_ids_signal.set(Vec::new());
+                            },
+                            span { class: "sp-nav-icon", "🎵" } "Albums"
+                        }
+                    }
+                    Link {
+                        to: Route::Artists {},
+                        class: if show_artists { "sp-nav-item active" } else { "sp-nav-item" },
+                        onclick: move |_| {
+                            open_album.set(None);
+                            open_playlist.set(None);
+                            loaded_ids_signal.set(Vec::new());
+                        },
+                        span { class: "sp-nav-icon", "🎤" } "Artistes"
                     }
                     Link {
                         to: Route::DownloadHistory {},
-                        class: "sp-nav-item",
+                        class: if show_downloads { "sp-nav-item active" } else { "sp-nav-item" },
                         span { class: "sp-nav-icon", "⬇️" }
                         "Téléchargements"
                     }
@@ -670,7 +732,11 @@ pub fn Music() -> Element {
                                 onclick: {
                                     let pname = name.clone();
                                     let tx    = cmd_tx.clone();
+                                    let mut selected_playlist = open_playlist;
+                                    let mut playlist_media_ids = loaded_ids_signal;
                                     move |_| {
+                                        selected_playlist.set(Some(id));
+                                        playlist_media_ids.set(Vec::new());
                                         let _ = tx.send(Command::GetMediaFromPlaylist(id));
                                         open_album.set(Some(pname.clone()));
                                     }
@@ -695,14 +761,27 @@ pub fn Music() -> Element {
             // MAIN CONTENT
             // ══════════════════════════════════════════════════════════════════
             div { class: "sp-main",
+                if show_downloads {
+                    crate::gui::download_history::DownloadHistoryContent {}
+                }
+                if !show_downloads {
 
                 // Sticky top bar
                 div { class: "sp-topbar",
                     div { class: "sp-topbar-nav",
-                        if open_album().is_some() {
+                        if open_album().is_some() || (show_artists && selected_artist().is_some()) {
                             button {
                                 class: "sp-topbar-btn",
-                                onclick: move |_| { open_album.set(None); search_text.set(String::new()); },
+                                onclick: move |_| {
+                                    if open_album().is_some() {
+                                        open_album.set(None);
+                                        open_playlist.set(None);
+                                        loaded_ids_signal.set(Vec::new());
+                                    } else {
+                                        selected_artist.set(None);
+                                    }
+                                    search_text.set(String::new());
+                                },
                                 "‹"
                             }
                         }
@@ -711,7 +790,15 @@ pub fn Music() -> Element {
                         span { style: "color: #777;", "🔍" }
                         input {
                             r#type: "text",
-                            placeholder: if open_album().is_some() { "Rechercher dans l'album..." } else { "Albums, artistes..." },
+                            placeholder: if open_album().is_some() {
+                                "Rechercher dans l'album..."
+                            } else if show_artists && selected_artist().is_some() {
+                                "Rechercher les albums..."
+                            } else if show_artists {
+                                "Rechercher un artiste..."
+                            } else {
+                                "Albums, artistes..."
+                            },
                             value: "{search_text}",
                             oninput: move |e| search_text.set(e.value()),
                         }
@@ -719,7 +806,86 @@ pub fn Music() -> Element {
                 }
 
                 // ── ALBUM GRID ────────────────────────────────────────────────
-                if open_album().is_none() {
+                if show_artists && selected_artist().is_none() {
+                    div { class: "sp-section",
+                        div { class: "sp-section-title", "Artistes" }
+                    }
+                    div { class: "sp-album-grid",
+                        for artist_name in artists().iter().filter(|name| {
+                            let query = search_text().to_lowercase();
+                            query.is_empty() || name.to_lowercase().contains(&query)
+                        }) {
+                            {
+                                let artist_name = artist_name.clone();
+                                let artist_tracks = tracks_for_artist(&all_audio, &artist_name);
+                                let album_count = group_by_album(&artist_tracks).len();
+                                rsx! {
+                                    div {
+                                        class: "sp-album-card",
+                                        onclick: {
+                                            let name = artist_name.clone();
+                                            move |_| {
+                                                selected_artist.set(Some(name.clone()));
+                                                search_text.set(String::new());
+                                            }
+                                        },
+                                        div {
+                                            class: "sp-album-cover",
+                                            style: "font-size: 3.5rem;",
+                                            "🎤"
+                                        }
+                                        div { class: "sp-album-title", "{artist_name}" }
+                                        div { class: "sp-album-artist", "{album_count} album(s) téléchargé(s)" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if open_album().is_none() && show_artists {
+                    {
+                        let artist_name = selected_artist().unwrap_or_default();
+                        let artist_tracks = tracks_for_artist(&all_audio, &artist_name);
+                        let artist_albums = group_by_album(&artist_tracks);
+                        rsx! {
+                            div { class: "sp-section",
+                                div { class: "sp-section-title", "{artist_name} — Albums" }
+                            }
+                            div { class: "sp-album-grid",
+                                for (album_name, tracks) in artist_albums.iter().filter(|(name, _)| {
+                                    let query = search_text().to_lowercase();
+                                    query.is_empty() || name.to_lowercase().contains(&query)
+                                }) {
+                                    {
+                                        let name = album_name.clone();
+                                        let cover = extract_cover_base64(tracks);
+                                        let track_count = tracks.len();
+                                        rsx! {
+                                            div {
+                                                class: "sp-album-card",
+                                                onclick: {
+                                                    let name = name.clone();
+                                                    move |_| {
+                                                        open_playlist.set(None);
+                                                        loaded_ids_signal.set(Vec::new());
+                                                        open_album.set(Some(name.clone()));
+                                                        search_text.set(String::new());
+                                                    }
+                                                },
+                                                Cover {
+                                                    src: cover,
+                                                    class: "sp-album-cover".to_string(),
+                                                    emoji_size: "3.5rem".to_string()
+                                                }
+                                                div { class: "sp-album-title", "{name}" }
+                                                div { class: "sp-album-artist", "{track_count} titre(s)" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if open_album().is_none() {
                     div { class: "sp-section",
                         div { class: "sp-section-title", "Albums" }
                     }
@@ -744,7 +910,12 @@ pub fn Music() -> Element {
                                         class: if is_playing { "sp-album-card now-playing" } else { "sp-album-card" },
                                         onclick: {
                                             let n = name.clone();
-                                            move |_| { open_album.set(Some(n.clone())); search_text.set(String::new()); }
+                                            move |_| {
+                                                open_playlist.set(None);
+                                                loaded_ids_signal.set(Vec::new());
+                                                open_album.set(Some(n.clone()));
+                                                search_text.set(String::new());
+                                            }
                                         },
                                         // Cover with hover play button
                                         div { style: "position: relative;",
@@ -784,17 +955,29 @@ pub fn Music() -> Element {
                                         }
                                     }
                                 }
+                                }
                             }
                         }
                     }
-                }
 
                 // ── ALBUM DRILL-DOWN ──────────────────────────────────────────
                 else if let Some(ref album_name) = open_album() {
                     {
-                        let tracks: Vec<MediaInfo> = albums.get(album_name)
-                            .cloned().unwrap_or_default()
-                            .into_iter()
+                        let source_tracks: Vec<MediaInfo> = if open_playlist().is_some() {
+                            let playlist_media_ids = loaded_ids_signal();
+                            tracks_for_playlist(&all_audio, &playlist_media_ids)
+                        } else if show_artists {
+                            selected_artist()
+                                .as_deref()
+                                .map(|artist| tracks_for_artist(&all_audio, artist))
+                                .unwrap_or_default()
+                                .into_iter()
+                                .filter(|track| album_from_path(&track.path) == *album_name)
+                                .collect()
+                        } else {
+                            albums.get(album_name).cloned().unwrap_or_default()
+                        };
+                        let tracks: Vec<MediaInfo> = source_tracks.into_iter()
                             .filter(|t| {
                                 let q = search_text().to_lowercase();
                                 q.is_empty() || t.title.as_deref().unwrap_or(&t.path).to_lowercase().contains(&q)
@@ -813,7 +996,7 @@ pub fn Music() -> Element {
                             div {
                                 style: "background: linear-gradient(#333 0%, #121212 100%);",
                                 div { class: "sp-hero",
-                                    Cover { src: cover, class: "sp-hero-cover".to_string(), emoji_size: "5rem".to_string() }
+                                    Cover { src: cover.clone(), class: "sp-hero-cover".to_string(), emoji_size: "5rem".to_string() }
                                     div { class: "sp-hero-info",
                                         span { class: "sp-hero-type", "Album" }
                                         h1 { class: "sp-hero-title", "{an}" }
@@ -821,6 +1004,7 @@ pub fn Music() -> Element {
                                             "{artist_label} • {tracks.len()} titre(s)"
                                         }
                                     }
+
                                 }
                                 // Action row
                                 div { class: "sp-actions",
@@ -887,7 +1071,7 @@ pub fn Music() -> Element {
                                         let num_class    = if is_playing { "sp-track-num playing" } else { "sp-track-num" };
                                         let row_class    = if is_playing { "sp-track-row playing" } else { "sp-track-row" };
                                         let name_class   = if is_playing { "sp-track-name playing" } else { "sp-track-name" };
-                                        let track_cover  = extract_cover_base64(std::slice::from_ref(item));
+                                        let track_cover  = cover.clone();
 
                                         rsx! {
                                             div {
@@ -992,8 +1176,15 @@ pub fn Music() -> Element {
                                                                         let pid = pl_id;
                                                                         let mid = item.id;
                                                                         let tx  = cmd_tx.clone();
+                                                                        let refresh_playlist = open_playlist() == Some(pid);
                                                                         move |_| {
-                                                                            tx.send(Command::AddMediaToPlaylist(mid, pid)).unwrap();
+                                                                            if tx.send(Command::AddMediaToPlaylist(mid, pid)).is_err() {
+                                                                                eprintln!("Unable to add track to playlist");
+                                                                            } else if refresh_playlist
+                                                                                && tx.send(Command::GetMediaFromPlaylist(pid)).is_err()
+                                                                            {
+                                                                                eprintln!("Unable to refresh playlist after adding track");
+                                                                            }
                                                                             adding_media_to_playlist.set(None);
                                                                         }
                                                                     },
@@ -1018,153 +1209,9 @@ pub fn Music() -> Element {
                         }
                     }
                 }
-            }
-
-            // ══════════════════════════════════════════════════════════════════
-            // BOTTOM PLAYER
-            // ══════════════════════════════════════════════════════════════════
-            div { class: "sp-player",
-
-                // Left: now-playing info
-                div { class: "sp-now-playing",
-                    if let Some(ref track) = current_audio() {
-                        Cover { src: np_cover.clone(), class: "sp-np-art".to_string(), emoji_size: "1.5rem".to_string() }
-                        div { class: "sp-np-text",
-                            div { class: "sp-np-title",
-                                "{track.title.as_deref().unwrap_or(&track.path)}"
-                            }
-                            div { class: "sp-np-artist",
-                                "{track.artist.as_deref().unwrap_or(\"Artiste inconnu\")}"
-                            }
-                        }
-                        // Queue badge
-                        if !queue().is_empty() {
-                            div {
-                                style: "position: relative; cursor: help;",
-                                onmouseenter: move |_| show_queue_popup.set(true),
-                                onmouseleave: move |_| show_queue_popup.set(false),
-                                span {
-                                    style: "background: #1db954; color: #000; border-radius: 10px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700;",
-                                    "⏭ {queue().len()}"
-                                }
-                                if show_queue_popup() {
-                                    div { class: "sp-queue-popup",
-                                        div { style: "font-weight: 700; margin-bottom: 10px; font-size: 0.875rem;", "File d'attente" }
-                                        for (i, song) in queue().iter().enumerate() {
-                                            div { style: "display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid #333; font-size: 0.85rem; color: #ccc;",
-                                                span { style: "color: #555; font-family: monospace; min-width: 20px;", "{i+1}." }
-                                                span { style: "white-space: nowrap; overflow: hidden; text-overflow: ellipsis;",
-                                                    "{song.title.as_deref().unwrap_or(&song.path)}"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        div { style: "color: #555; font-size: 0.85rem;", "Aucune lecture en cours" }
-                    }
-                }
-
-                // Centre: transport controls + audio element
-                div { class: "sp-controls",
-                    div { class: "sp-ctrl-btns",
-                        // Play mode button
-                        button {
-                            class: if play_mode() == PlayMode::StopAtEnd { "sp-ctrl-btn" } else { "sp-ctrl-btn active" },
-                            title: "Mode de lecture",
-                            onclick: move |_| play_mode.set(play_mode().next()),
-                            {
-                                match play_mode() {
-                                    PlayMode::StopAtEnd  => "⏹",
-                                    PlayMode::Sequential => "⏭",
-                                    PlayMode::Random     => "🔀",
-                                    PlayMode::Loop       => "🔁",
-                                }
-                            }
-                        }
-                        // Stop button
-                        if current_audio().is_some() {
-                            button {
-                                class: "sp-ctrl-btn",
-                                title: "Arrêter",
-                                onclick: move |_| current_audio.set(None),
-                                "⏹"
-                            }
-                        }
-                        // Clear queue
-                        if !queue().is_empty() {
-                            button {
-                                class: "sp-ctrl-btn",
-                                style: "color: #e74c3c;",
-                                title: "Vider la file",
-                                onclick: move |_| queue.write().clear(),
-                                "🗑"
-                            }
-                        }
-                    }
-                    // HTML5 audio (handles actual playback)
-                    if let Some(ref track) = current_audio() {
-                        audio {
-                            controls: true,
-                            autoplay: true,
-                            src: "{make_url(&track.path, &root_path)}",
-                            r#loop: play_mode() == PlayMode::Loop,
-                            onended: {
-                                let cmd_tx2 = cmd_tx.clone();
-                                move |_| {
-                                    if !queue().is_empty() {
-                                        let next = queue.write().remove(0);
-                                        current_audio.set(Some(next.clone()));
-                                        cmd_tx2.send(Command::Play(next.id)).unwrap();
-                                        cmd_tx2.send(Command::GetArtistMetadataFromPlugin(next.path)).unwrap();
-                                        return;
-                                    }
-                                    let mode   = play_mode();
-                                    let list   = list_signal();
-                                    let audios: Vec<&MediaInfo> = list.iter()
-                                        .filter(|i| i.media_type == MediaType::Audio)
-                                        .filter(|i| open_album()
-                                            .as_deref()
-                                            .map(|a| album_from_path(&i.path) == a)
-                                            .unwrap_or(true))
-                                        .collect();
-                                    let track_id = current_audio().as_ref().map(|t| t.id).unwrap_or(0);
-                                    match mode {
-                                        PlayMode::StopAtEnd  => current_audio.set(None),
-                                        PlayMode::Loop       => {},
-                                        PlayMode::Sequential => {
-                                            if let Some(idx) = audios.iter().position(|x| x.id == track_id) {
-                                                if idx + 1 < audios.len() {
-                                                    let next = audios[idx + 1].clone();
-                                                    current_audio.set(Some(next.clone()));
-                                                    cmd_tx2.send(Command::Play(next.id)).unwrap();
-                                                } else { current_audio.set(None); }
-                                            }
-                                        }
-                                        PlayMode::Random => {
-                                            if !audios.is_empty() {
-                                                let mut rng = rand::thread_rng();
-                                                let next = audios[rng.gen_range(0..audios.len())].clone();
-                                                current_audio.set(Some(next.clone()));
-                                                cmd_tx2.send(Command::Play(next.id)).unwrap();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Right: artist info ticker
-                div { class: "sp-extra-ctrl",
-                    div { style: "color: #b3b3b3; font-size: 0.75rem; max-width: 180px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;",
-                        "{plugin_history().first().cloned().unwrap_or_default()}"
-                    }
                 }
             }
+
         }
 
 
@@ -1290,7 +1337,11 @@ pub fn Music() -> Element {
                                     style: "cursor: pointer; flex: 1; font-size: 0.9rem;",
                                     onclick: {
                                         let pid = id; let pname = name.clone(); let tx = cmd_tx.clone();
+                                        let mut selected_playlist = open_playlist;
+                                        let mut playlist_media_ids = loaded_ids_signal;
                                         move |_| {
+                                            selected_playlist.set(Some(pid));
+                                            playlist_media_ids.set(Vec::new());
                                             let _ = tx.send(Command::GetMediaFromPlaylist(pid));
                                             open_album.set(Some(pname.clone()));
                                             show_playlist_manager.set(false);
@@ -1329,6 +1380,46 @@ pub fn Music() -> Element {
                     }
                 }
             }
+
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{tracks_for_artist, tracks_for_playlist};
+    use crate::media::data::{MediaInfo, MediaType};
+
+    fn audio(id: i64) -> MediaInfo {
+        MediaInfo {
+            id,
+            path: format!("media/music/album/Test/{id}.mp3"),
+            title: Some(format!("Track {id}")),
+            artist: None,
+            duration: None,
+            media_type: MediaType::Audio,
+            last_position: 0.0,
+            tags: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn playlist_tracks_follow_playlist_order_and_skip_missing_media() {
+        let tracks = vec![audio(1), audio(2)];
+        let playlist_tracks = tracks_for_playlist(&tracks, &[2, 99, 1]);
+
+        assert_eq!(
+            playlist_tracks.iter().map(|track| track.id).collect::<Vec<_>>(),
+            vec![2, 1]
+        );
+    }
+
+    #[test]
+    fn artist_tracks_match_without_case_sensitivity() {
+        let mut track = audio(1);
+        track.artist = Some("Example Artist".to_string());
+        let tracks = vec![track, audio(2)];
+
+        assert_eq!(tracks_for_artist(&tracks, "example artist").len(), 1);
     }
 }

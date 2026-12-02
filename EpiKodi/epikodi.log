@@ -10482,3 +10482,329 @@
 [2026-12-01 15:00:50] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
 [2026-12-01 15:00:51] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
 [2026-12-01 15:00:51] [INFO] Scanning sources end
+[2026-12-01 15:11:32] [INFO] Loaded metadata plugin.
+[2026-12-01 15:11:32] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 15:11:32] [INFO] Loaded film metadata plugin.
+[2026-12-01 15:11:40] [DEBUG] Playing media ID 12: 01. Goodbye Transfer.flac
+[2026-12-01 15:45:37] [INFO] Loaded metadata plugin.
+[2026-12-01 15:45:37] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 15:45:37] [INFO] Loaded film metadata plugin.
+[2026-12-01 15:45:45] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-01 15:57:44] [INFO] Loaded metadata plugin.
+[2026-12-01 15:57:44] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 15:57:44] [INFO] Loaded film metadata plugin.
+[2026-12-01 15:59:31] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_mHRRlmPfQMHbRoomid03FuXIMZ-O_hW58
+[2026-12-01 15:59:33] [DEBUG] Found 13 track URL(s), fetching full metadata...
+[2026-12-01 15:59:59] [DEBUG] [1/1] Found 13 track(s)
+[2026-12-01 16:00:00] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 16:00:05] [DEBUG] Track 1/13 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\GENE\01. good morning.flac
+[2026-12-01 17:09:26] [INFO] Loaded metadata plugin.
+[2026-12-01 17:09:27] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 17:09:27] [INFO] Loaded film metadata plugin.
+[2026-12-01 17:09:35] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_kHMtsvPscgRFP2lI4o6r4eMel2mKidIek
+[2026-12-01 17:09:38] [DEBUG] Found 10 track URL(s), fetching full metadata...
+[2026-12-01 17:09:57] [DEBUG] [1/1] Found 10 track(s)
+[2026-12-01 17:09:58] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 17:10:04] [DEBUG] Track 1/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\01. INFP.flac
+[2026-12-01 17:10:09] [DEBUG] Track 2/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\02. Unwind.flac
+[2026-12-01 17:10:15] [DEBUG] Track 3/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\03. jagi (feat. KIRE).flac
+[2026-12-01 17:10:19] [DEBUG] Track 4/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\04. Bounce- (Prod. by KIRE).flac
+[2026-12-01 17:10:25] [DEBUG] Track 5/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\05. Try (feat. Alex Colours).flac
+[2026-12-01 17:10:30] [DEBUG] Track 6/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\06. Adddicted (feat. Karencici).flac
+[2026-12-01 17:10:36] [DEBUG] Track 7/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\07. Judge Me.flac
+[2026-12-01 17:10:42] [DEBUG] Track 8/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\08. TMT (feat. Sean Ko).flac
+[2026-12-01 17:10:46] [DEBUG] Track 9/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\09. Bullet.flac
+[2026-12-01 17:10:50] [DEBUG] Track 10/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Boomerang\.flac
+[2026-12-01 17:10:50] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_kZ0-ugHKHYCzaK-PhQGCRFovIoqGlXqsQ
+[2026-12-01 17:10:54] [DEBUG] Found 3 track URL(s), fetching full metadata...
+[2026-12-01 17:11:01] [DEBUG] [1/1] Found 3 track(s)
+[2026-12-01 17:11:02] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 17:11:06] [DEBUG] Track 1/3 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Horizon\.flac
+[2026-12-01 17:11:10] [DEBUG] Track 2/3 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Horizon\02. Cloudy Love.flac
+[2026-12-01 17:11:15] [DEBUG] Track 3/3 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Horizon\03. DBWSN.flac
+[2026-12-01 17:20:50] [INFO] Loaded metadata plugin.
+[2026-12-01 17:20:50] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 17:20:51] [INFO] Loaded film metadata plugin.
+[2026-12-01 17:20:59] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_nh27TP8a-JTJ_EVYji3jVo6Q_9uhbXhtE
+[2026-12-01 17:21:02] [DEBUG] Found 10 track URL(s), fetching full metadata...
+[2026-12-01 17:21:24] [DEBUG] [1/1] Found 10 track(s)
+[2026-12-01 17:21:25] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 17:21:29] [DEBUG] Track 1/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\BAD DAY.flac
+[2026-12-01 17:21:34] [DEBUG] Track 2/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:21:38] [DEBUG] Track 3/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:21:44] [DEBUG] Track 4/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:21:54] [DEBUG] Track 5/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:21:59] [DEBUG] Track 6/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:04] [DEBUG] Track 7/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:09] [DEBUG] Track 8/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:14] [DEBUG] Track 9/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:19] [DEBUG] Track 10/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\Flower Skin.flac
+[2026-12-01 17:22:19] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_kfhk8X8_KUQ-uARfqBTU8EWceNXsYfFvE
+[2026-12-01 17:22:21] [DEBUG] Found 10 track URL(s), fetching full metadata...
+[2026-12-01 17:22:40] [DEBUG] [1/1] Found 10 track(s)
+[2026-12-01 17:22:40] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 17:22:46] [DEBUG] Track 1/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:51] [DEBUG] Track 2/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:22:56] [DEBUG] Track 3/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:23:01] [DEBUG] Track 4/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\Love Somebody Else.flac
+[2026-12-01 17:23:07] [DEBUG] Track 5/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:23:11] [DEBUG] Track 6/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:23:16] [DEBUG] Track 7/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\The Head and the Heart.flac
+[2026-12-01 17:23:21] [DEBUG] Track 8/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\As I Grow Up.flac
+[2026-12-01 17:23:26] [DEBUG] Track 9/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:23:30] [DEBUG] Track 10/10 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 17:32:14] [INFO] Loaded metadata plugin.
+[2026-12-01 17:32:14] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 17:32:14] [INFO] Loaded film metadata plugin.
+[2026-12-01 17:33:03] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-01 17:40:37] [INFO] Loaded metadata plugin.
+[2026-12-01 17:40:37] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 17:40:37] [INFO] Loaded film metadata plugin.
+[2026-12-01 17:41:02] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-01 17:41:15] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-01 17:41:15] [DEBUG] Playing media ID 2: 02. Candy Kiss.flac
+[2026-12-01 17:42:05] [DEBUG] Playing media ID 113: 01. 1 & Only.flac
+[2026-12-01 18:02:36] [INFO] Loaded metadata plugin.
+[2026-12-01 18:02:36] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 18:02:36] [INFO] Loaded film metadata plugin.
+[2026-12-01 18:02:55] [DEBUG] Playing media ID 39: 01. AVOCADO (feat. Gliiico).flac
+[2026-12-01 18:03:25] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_kZ0-ugHKHYCzaK-PhQGCRFovIoqGlXqsQ
+[2026-12-01 18:03:27] [DEBUG] Found 3 track URL(s), fetching full metadata...
+[2026-12-01 18:03:32] [DEBUG] [1/1] Found 3 track(s)
+[2026-12-01 18:03:33] [DEBUG] Track 1 already downloaded, skipping
+[2026-12-01 18:03:33] [DEBUG] Track 2 already downloaded, skipping
+[2026-12-01 18:03:33] [DEBUG] Track 3 already downloaded, skipping
+[2026-12-01 18:03:49] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_knprEajyMAeZTuvZkN-3PxF8yGP-HXv18
+[2026-12-01 18:03:51] [DEBUG] Found 1 track URL(s), fetching full metadata...
+[2026-12-01 18:03:55] [DEBUG] [1/1] Found 1 track(s)
+[2026-12-01 18:03:55] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 18:04:00] [ERROR] Downloaded track output could not be found: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:00] [DEBUG] Track 1/1 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:22] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_nj9ydhQvQ8ZVFSHH24A4VzQLBFLzf8xtI
+[2026-12-01 18:04:24] [DEBUG] Found 4 track URL(s), fetching full metadata...
+[2026-12-01 18:04:31] [DEBUG] [1/1] Found 4 track(s)
+[2026-12-01 18:04:32] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-01 18:04:36] [ERROR] Downloaded track output could not be found: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:36] [DEBUG] Track 1/4 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:40] [ERROR] Downloaded track output could not be found: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:40] [DEBUG] Track 2/4 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:44] [ERROR] Downloaded track output could not be found: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:44] [DEBUG] Track 3/4 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:49] [ERROR] Downloaded track output could not be found: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:04:49] [DEBUG] Track 4/4 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\\.flac
+[2026-12-01 18:05:05] [DEBUG] Playing media ID 40: 02. BAND-AID.flac
+[2026-12-01 18:05:59] [DEBUG] Playing media ID 110: 02. insomnia.flac
+[2026-12-01 18:06:20] [DEBUG] Playing media ID 111: 03. white clouds.flac
+[2026-12-01 18:07:25] [DEBUG] Playing media ID 92: Sample.mp3
+[2026-12-01 18:07:31] [DEBUG] Playing media ID 61: 01. With.flac
+[2026-12-01 18:13:14] [INFO] Loaded metadata plugin.
+[2026-12-01 18:13:14] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 18:13:14] [INFO] Loaded film metadata plugin.
+[2026-12-01 18:13:34] [DEBUG] Playing media ID 110: 02. insomnia.flac
+[2026-12-01 18:16:54] [INFO] Loaded metadata plugin.
+[2026-12-01 18:16:54] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 18:16:54] [INFO] Loaded film metadata plugin.
+[2026-12-01 18:17:21] [DEBUG] Playing media ID 12: 01. Goodbye Transfer.flac
+[2026-12-01 18:17:34] [INFO] Scanning sources ...
+[2026-12-01 18:17:34] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:36] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:36] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:37] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:37] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:38] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:38] [INFO] Scanning sources end
+[2026-12-01 18:17:38] [INFO] Scanning sources ...
+[2026-12-01 18:17:38] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:40] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:40] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:41] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:41] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi
+[2026-12-01 18:17:42] [INFO] Scanning: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album
+[2026-12-01 18:17:42] [INFO] Scanning sources end
+[2026-12-01 18:18:08] [DEBUG] Created playlist 'test' with ID 1
+[2026-12-01 18:18:13] [DEBUG] Created playlist 'super' with ID 2
+[2026-12-01 18:18:24] [DEBUG] Playing media ID 119: 01. INFP.flac
+[2026-12-01 18:19:09] [DEBUG] Playing media ID 154: 好險我夢裡有你.flac
+[2026-12-01 18:19:18] [DEBUG] Playing media ID 153: 記得呼吸.flac
+[2026-12-01 18:19:59] [INFO] Loaded metadata plugin.
+[2026-12-01 18:19:59] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-01 18:19:59] [INFO] Loaded film metadata plugin.
+[2026-12-01 18:20:19] [DEBUG] Media ID 39 added to Playlist ID 2
+[2026-12-01 18:20:56] [DEBUG] Playing media ID 129: 01. good morning.flac
+[2026-12-01 18:20:56] [DEBUG] Media ID 129 added to Playlist ID 2
+[2026-12-02 13:26:03] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:26:03] [DEBUG] Pausing media ID 42
+[2026-12-02 13:26:03] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:26:03] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:26:03] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:26:03] [DEBUG] Playing media ID 1: Song
+[2026-12-02 13:26:03] [DEBUG] Pausing media ID 1
+[2026-12-02 13:26:03] [DEBUG] Added to queue: 5
+[2026-12-02 13:26:03] [INFO] Trying to get next media but queue is empty
+[2026-12-02 13:26:03] [DEBUG] Added to queue: 10
+[2026-12-02 13:26:03] [DEBUG] Added to queue: 20
+[2026-12-02 13:26:03] [INFO] Next media in queue: 10
+[2026-12-02 13:26:03] [INFO] Next media in queue: 20
+[2026-12-02 13:26:03] [INFO] Trying to get next media but queue is empty
+[2026-12-02 13:26:03] [DEBUG] Added to queue: 42
+[2026-12-02 13:26:03] [INFO] Next media in queue: 42
+[2026-12-02 13:26:03] [INFO] Queue is empty, repeating original queue
+[2026-12-02 13:26:04] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:04] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:04] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:04] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:04] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:04] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:04] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:04] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:04] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:04] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:04] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:04] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:04] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:04] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:04] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:05] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:05] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:05] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:06] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:06] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [ERROR] Error adding Tag ID 1 to Media ID 1: FOREIGN KEY constraint failed
+[2026-12-02 13:26:06] [DEBUG] Media ID 1 added to Playlist ID 1
+[2026-12-02 13:26:06] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:06] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:06] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [DEBUG] Created playlist 'My Playlist' with ID 3
+[2026-12-02 13:26:06] [DEBUG] Tag 'favorite' has ID 1
+[2026-12-02 13:26:06] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:06] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:06] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:06] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:06] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:06] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:06] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:06] [ERROR] Error retrieving tag ID for 'action': Query returned no rows
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:07] [DEBUG] Tag 'action' has ID 2
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:07] [DEBUG] Pausing media ID 1
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:07] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:26:07] [INFO] Loaded metadata plugin.
+[2026-12-02 13:26:07] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:26:07] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:13] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:13] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:13] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:32] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:28:32] [DEBUG] Pausing media ID 42
+[2026-12-02 13:28:32] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:28:32] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:28:32] [ERROR] Error: media with ID 42 not found.
+[2026-12-02 13:28:32] [DEBUG] Playing media ID 1: Song
+[2026-12-02 13:28:32] [DEBUG] Pausing media ID 1
+[2026-12-02 13:28:32] [DEBUG] Added to queue: 5
+[2026-12-02 13:28:32] [INFO] Trying to get next media but queue is empty
+[2026-12-02 13:28:32] [DEBUG] Added to queue: 10
+[2026-12-02 13:28:32] [DEBUG] Added to queue: 20
+[2026-12-02 13:28:32] [INFO] Next media in queue: 10
+[2026-12-02 13:28:32] [INFO] Next media in queue: 20
+[2026-12-02 13:28:32] [INFO] Trying to get next media but queue is empty
+[2026-12-02 13:28:32] [DEBUG] Added to queue: 42
+[2026-12-02 13:28:32] [INFO] Next media in queue: 42
+[2026-12-02 13:28:32] [INFO] Queue is empty, repeating original queue
+[2026-12-02 13:28:32] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:32] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:32] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:32] [DEBUG] Media ID 1 added to Playlist ID 1
+[2026-12-02 13:28:32] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:32] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:32] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:32] [DEBUG] Created playlist 'My Playlist' with ID 3
+[2026-12-02 13:28:32] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:32] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:32] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:32] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:32] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:32] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [DEBUG] Tag 'favorite' has ID 1
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [DEBUG] Tag ID 1 added to Media ID 1
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:33] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:33] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:33] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:34] [DEBUG] Tag 'action' has ID 2
+[2026-12-02 13:28:34] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:34] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:34] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:34] [DEBUG] Pausing media ID 1
+[2026-12-02 13:28:34] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:34] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:34] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:34] [DEBUG] Playing media ID 1: 01. Blue Valentine -Japanese ver.-.flac
+[2026-12-02 13:28:34] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:34] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:34] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:34] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:34] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:34] [INFO] Loaded film metadata plugin.
+[2026-12-02 13:28:34] [INFO] Loaded metadata plugin.
+[2026-12-02 13:28:34] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 13:28:34] [INFO] Loaded film metadata plugin.
+[2026-12-02 14:59:20] [INFO] Loaded metadata plugin.
+[2026-12-02 14:59:20] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 14:59:20] [INFO] Loaded film metadata plugin.
+[2026-12-02 14:59:43] [INFO] Loaded metadata plugin.
+[2026-12-02 14:59:43] [ERROR] ✗ Failed to load 'plugin_type' function: GetProcAddress failed 
+[2026-12-02 14:59:43] [INFO] Loaded film metadata plugin.
+[2026-12-02 15:00:50] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_md4y1seQXLJ2UE-1bsVLeCjP4QvIbl4kM
+[2026-12-02 15:00:54] [DEBUG] Found 6 track URL(s), fetching full metadata...
+[2026-12-02 15:01:08] [DEBUG] [1/1] Found 6 track(s)
+[2026-12-02 15:01:09] [ERROR] Could not save cover: The system cannot find the path specified. (os error 3)
+[2026-12-02 15:01:14] [DEBUG] Track 1/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\01. Crescendo.flac
+[2026-12-02 15:01:20] [DEBUG] Track 2/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\02. Heavy Serenade.flac
+[2026-12-02 15:01:25] [DEBUG] Track 3/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\03. IDESERVEIT.flac
+[2026-12-02 15:01:29] [DEBUG] Track 4/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\04. Different Girl.flac
+[2026-12-02 15:01:34] [DEBUG] Track 5/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\05. Superior.flac
+[2026-12-02 15:01:38] [DEBUG] Track 6/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Heavy Serenade\06. LOUD.flac
+[2026-12-02 15:01:39] [DEBUG] [1/1] Expanding URL: https://music.youtube.com/playlist?list=OLAK5uy_mf8UHXNPLtqIWVZ88KWvjW5_CnbOlYyS4
+[2026-12-02 15:01:42] [DEBUG] Found 6 track URL(s), fetching full metadata...
+[2026-12-02 15:01:53] [DEBUG] [1/1] Found 6 track(s)
+[2026-12-02 15:01:53] [ERROR] Could not save cover: The filename, directory name, or volume label syntax is incorrect. (os error 123)
+[2026-12-02 15:01:58] [DEBUG] Track 1/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Fe3O4# FORWARD\01. High Horse.flac
+[2026-12-02 15:02:04] [DEBUG] Track 2/6 done: C:\Users\leo\Documents\GitHub\NeoKodi\EpiKodi\media\music\album\Fe3O4# FORWARD\02. KNOW ABOUT ME.flac

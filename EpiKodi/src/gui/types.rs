@@ -2,6 +2,7 @@
 // Shared types used across multiple UI components
 
 use dioxus::prelude::Signal;
+use crate::media::data::MediaInfo;
 
 #[derive(Clone, Copy)]
 pub struct DownloadQueue(pub Signal<Vec<String>>);
@@ -11,6 +12,15 @@ pub struct PluginHistory(pub Signal<Vec<String>>);
 
 #[derive(Clone, Copy)]
 pub struct LibraryScanStatus(pub Signal<String>);
+
+#[derive(Clone, Copy)]
+pub struct MusicPlayback {
+    pub current_audio: Signal<Option<MediaInfo>>,
+    pub play_mode: Signal<PlayMode>,
+    pub queue: Signal<Vec<MediaInfo>>,
+    pub open_album: Signal<Option<String>>,
+    pub open_playlist: Signal<Option<i64>>,
+}
 
 #[derive(Clone, PartialEq)]
 pub struct PluginSearchResult {

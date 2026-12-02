@@ -1,13 +1,14 @@
 // ui/plugins.rs
 
 use super::route::Route;
+use super::types::PluginHistory;
 use crate::threading::command::Command;
 use dioxus::prelude::*;
 
 #[component]
 pub fn Plugin() -> Element {
     let cmd_tx = use_context::<std::sync::mpsc::Sender<Command>>();
-    let plugin_history = use_context::<Signal<Vec<String>>>();
+    let plugin_history = use_context::<PluginHistory>().0;
 
     let mut search_text = use_signal(|| String::from("Inception"));
     let mut search_mode = use_signal(|| "music"); // "music" | "film"

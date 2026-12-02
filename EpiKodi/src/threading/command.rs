@@ -64,6 +64,7 @@ pub enum Command {
     RemoveMediaFromPlaylist(i64, i64), // media_id, playlist_id
     DeletePlaylist(i64),               // playlist_id
     GetAllPlaylists(),                 // returns Vec<(playlist_id, playlist_name)>
+    GetAllArtists(),
     /*
     TODO:
     delete playlist
@@ -88,6 +89,7 @@ pub enum Event {
     MediaList(Vec<MediaInfo>),
     M3UList(Vec<crate::iptv::parser::TVChannel>),
     PlaylistList(Vec<(i64, String)>),
+    ArtistList(Vec<String>),
     PluginDataReceived(String),
     TracksRenamed(usize, Vec<String>),
     RenameError(String),

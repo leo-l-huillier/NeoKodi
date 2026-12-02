@@ -118,7 +118,82 @@ impl DB {
             ",
             [],
         )?;
+        self.conn.execute(
+            "
+                CREATE TABLE IF NOT EXISTS artists (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+                )
+            ",
+            [],
+        )?;
+        self.conn.execute(
+            "
+                CREATE TABLE IF NOT EXISTS media_artists (
+                    media_id INTEGER NOT NULL,
+                    artist_id INTEGER NOT NULL,
+                    PRIMARY KEY (media_id, artist_id),
+                    FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE,
+                    FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE
+                )
+            ",
+            [],
+        )?;
         Ok(())
+    }
+
+    pub fn sync_media_artists(
+        &mut self,
+        media_artists: &[(i64, Option<String>)],
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        {
+            let mut upsert_artist = tx.prepare(
+                "INSERT INTO artists (name) VALUES (?1) ON CONFLICT(name) DO NOTHING",
+            )?;
+            let mut find_artist =
+                tx.prepare("SELECT id FROM artists WHERE name = ?1 COLLATE NOCASE")?;
+            let mut link_artist = tx.prepare(
+                "INSERT OR IGNORE INTO media_artists (media_id, artist_id) VALUES (?1, ?2)",
+            )?;
+
+            for (media_id, artist_name) in media_artists {
+                tx.execute(
+                    "DELETE FROM media_artists WHERE media_id = ?1",
+                    [media_id],
+                )?;
+
+                let Some(name) = artist_name.as_deref().map(str::trim).filter(|n| !n.is_empty())
+                else {
+                    continue;
+                };
+                upsert_artist.execute([name])?;
+                let artist_id: i64 = find_artist.query_row([name], |row| row.get(0))?;
+                link_artist.execute((media_id, artist_id))?;
+            }
+        }
+        tx.execute(
+            "DELETE FROM artists WHERE NOT EXISTS (
+                SELECT 1 FROM media_artists WHERE media_artists.artist_id = artists.id
+            )",
+            [],
+        )?;
+        tx.commit()
+    }
+
+    pub fn get_all_artists(&self) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "
+                SELECT DISTINCT artists.name
+                FROM artists
+                INNER JOIN media_artists ON media_artists.artist_id = artists.id
+                INNER JOIN media ON media.id = media_artists.media_id
+                WHERE lower(media.media_type) = 'audio'
+                ORDER BY artists.name COLLATE NOCASE
+            ",
+        )?;
+        let rows = stmt.query_map([], |row| row.get(0))?;
+        rows.collect()
     }
 
     //status : 0 = not started, 1 = playing, 2 = finished
@@ -542,6 +617,23 @@ mod tests {
     }
 
     #[test]
+    fn artists_are_persisted_and_deduplicated_case_insensitively() {
+        let mut db = create_test_db();
+        db.insert_media("one.mp3", "One", 0.0, "Audio").unwrap();
+        db.insert_media("two.mp3", "Two", 0.0, "Audio").unwrap();
+        db.sync_media_artists(&[
+            (1, Some("Artist".to_string())),
+            (2, Some("artist".to_string())),
+        ])
+        .unwrap();
+
+        assert_eq!(db.get_all_artists().unwrap(), vec!["Artist".to_string()]);
+
+        db.sync_media_artists(&[(1, None), (2, None)]).unwrap();
+        assert!(db.get_all_artists().unwrap().is_empty());
+    }
+
+    #[test]
     fn artist_metadata_history_omits_failed_responses() {
         let mut db = create_test_db();
         let failed_response =
@@ -636,7 +728,8 @@ mod tests {
             .unwrap();
         let playlist_id = db.create_playlist("My Playlist").unwrap();
 
-        assert!(db.add_media_to_playlist(1, playlist_id).is_ok());
+        db.add_media_to_playlist(1, playlist_id).unwrap();
+        assert_eq!(db.get_media_from_playlist(playlist_id).unwrap(), vec![1]);
     }
 
     /*#[test]

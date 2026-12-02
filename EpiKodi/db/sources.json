@@ -2,26 +2,23 @@
   "sources": [],
   "music_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
+      "path": "/music1"
     },
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
+      "path": "/music2"
+    },
+    {
+      "path": "/test/music"
     }
   ],
   "video_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
-    },
-    {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
+      "path": "/videos1"
     }
   ],
   "image_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
-    },
-    {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
+      "path": "/images1"
     }
   ]
 }

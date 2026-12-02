@@ -13,6 +13,7 @@ mod home;
 mod image;
 mod misc;
 mod music;
+mod player;
 mod plugin;
 mod settings;
 mod types;

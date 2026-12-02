@@ -99,6 +99,7 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
 
         let (download_queue_tx, download_queue_rx) = mpsc::channel::<String>();
         let download_events = evt_tx.clone();
+        let download_library = Arc::clone(&lib_thread);
         thread::spawn(move || {
             let rt = tokio::runtime::Runtime::new().unwrap();
             rt.block_on(async move {
@@ -108,11 +109,26 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
                      println!("[QUEUE] Starting playlist: {}", url);
                     let _ = download_events.send(Event::DownloadStarted(url.clone()));
                     let events = download_events.clone();
-                    downloader
+                    let downloaded_paths = downloader
                         .download_with_progress(vec![url], None, move |progress| {
                             let _ = events.send(Event::DownloadProgress(progress));
                         })
                         .await;
+
+                    if !downloaded_paths.is_empty() {
+                        let mut library = download_library.lock().unwrap();
+                        match library.register_downloaded_audio(downloaded_paths) {
+                            Ok(()) => {
+                                let media_list = library.get_all_media();
+                                if download_events.send(Event::MediaList(media_list)).is_err() {
+                                    eprintln!("Unable to send updated media library to the UI");
+                                }
+                            }
+                            Err(error) => {
+                                eprintln!("Unable to index downloaded playlist tracks: {error}");
+                            }
+                        }
+                    }
                      println!("[QUEUE] Finished playlist: {}", url_cloned);
                 }
             });
@@ -365,6 +381,20 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
                     let mut library = lib_thread.lock().unwrap();
                     let playlists = library.get_all_playlists();
                     evt_tx.send(Event::PlaylistList(playlists)).unwrap();
+                }
+
+                Ok(Command::GetAllArtists()) => {
+                    let library = lib_thread.lock().unwrap();
+                    match library.database.get_all_artists() {
+                        Ok(artists) => {
+                            if evt_tx.send(Event::ArtistList(artists)).is_err() {
+                                eprintln!("Unable to send artist list to the UI");
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("Unable to load artists from the media database: {error}");
+                        }
+                    }
                 }
 
                 Ok(Command::GetPluginHistory) => {

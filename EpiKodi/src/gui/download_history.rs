@@ -3,14 +3,15 @@ use dioxus::prelude::*;
 
 use crate::gui::route::Route;
 use crate::gui::types::DownloadQueue;
+use crate::music_download::downloader::DownloadProgress;
 use crate::music_download::history;
 use crate::threading::command::Command;
+use std::collections::HashSet;
 use std::sync::mpsc;
-use crate::music_download::downloader::DownloadProgress;
 
 const CSS_HISTORY: &str = r#"
 .history-page {
-    height: 100vh;
+    height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
@@ -136,35 +137,48 @@ const CSS_HISTORY: &str = r#"
 }
 
 .history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
 }
 
 .history-item {
     display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px;
     background: #181818;
-    border-radius: 8px;
-    transition: background 0.2s;
+    border-radius: 12px;
+    transition: background 0.2s, transform 0.2s;
 }
 
 .history-item:hover {
     background: #282828;
+    transform: translateY(-2px);
 }
 
 .history-icon {
-    width: 42px;
-    height: 42px;
+    width: 100%;
+    aspect-ratio: 16 / 9;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: #282828;
     border-radius: 6px;
-    font-size: 1.3rem;
+    font-size: 2rem;
+}
+
+.history-thumbnail {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #282828;
 }
 
 .history-url {
@@ -209,14 +223,42 @@ const CSS_HISTORY: &str = r#"
 "#;
 
 fn load_download_history() -> Vec<history::DownloadHistoryEntry> {
-    let mut items = history::load_entries();
-    items.sort_by(|left, right| {
-        left.playlist_name
-            .cmp(&right.playlist_name)
-            .then_with(|| left.track_title.cmp(&right.track_title))
-            .then_with(|| left.url.cmp(&right.url))
-    });
-    items
+    order_download_history(history::load_entries())
+}
+
+fn order_download_history(
+    mut entries: Vec<history::DownloadHistoryEntry>,
+) -> Vec<history::DownloadHistoryEntry> {
+    entries.reverse();
+    let mut seen_legacy_playlists = HashSet::new();
+    let mut has_unnamed_legacy_downloads = false;
+    let mut ordered = Vec::new();
+
+    for mut entry in entries {
+        if !entry.track_urls.is_empty() {
+            ordered.push(entry);
+        } else if entry.playlist_name.trim().is_empty() {
+            if !has_unnamed_legacy_downloads {
+                has_unnamed_legacy_downloads = true;
+                entry.playlist_name = "Anciens téléchargements".to_string();
+                entry.artist_name.clear();
+                entry.track_title.clear();
+                ordered.push(entry);
+            }
+        } else {
+            let key = format!(
+                "{}\0{}",
+                entry.playlist_name.trim().to_lowercase(),
+                entry.artist_name.trim().to_lowercase()
+            );
+            if seen_legacy_playlists.insert(key) {
+                entry.track_title.clear();
+                ordered.push(entry);
+            }
+        }
+    }
+
+    ordered
 }
 
 fn queued_playlists(queue: Vec<String>, progress: &DownloadProgress) -> Vec<String> {
@@ -240,6 +282,11 @@ fn queued_playlists(queue: Vec<String>, progress: &DownloadProgress) -> Vec<Stri
 
 #[component]
 pub fn DownloadHistory() -> Element {
+    rsx! { crate::gui::music::MusicPage { show_downloads: true, show_artists: false } }
+}
+
+#[component]
+pub fn DownloadHistoryContent() -> Element {
     let mut playlist_url = use_signal(String::new);
     let mut downloads = use_signal(load_download_history);
     let mut status = use_signal(String::new);
@@ -373,12 +420,12 @@ pub fn DownloadHistory() -> Element {
             div {
                 class: "history-section",
                 h2 { "Historique des téléchargements" }
-                p { class: "history-count", "{downloads().len()} titre(s) téléchargé(s)" }
+                p { class: "history-count", "{downloads().len()} playlist(s) téléchargée(s)" }
                 if downloads().is_empty() {
                     div {
                         class: "history-empty",
                         h3 { "Aucun téléchargement" }
-                        p { "Les titres téléchargés apparaîtront ici." }
+                        p { "Les playlists téléchargées apparaîtront ici." }
                     }
                 } else {
                     div {
@@ -387,7 +434,15 @@ pub fn DownloadHistory() -> Element {
                             div {
                                 key: "{index}",
                                 class: "history-item",
-                                div { class: "history-icon", "🎵" }
+                                if !entry.thumbnail_url.is_empty() {
+                                    img {
+                                        class: "history-thumbnail",
+                                        src: "{entry.thumbnail_url}",
+                                        alt: "Miniature de {entry.playlist_name}"
+                                    }
+                                } else {
+                                    div { class: "history-icon", "🎵" }
+                                }
                                 div {
                                     style: "min-width: 0; flex: 1;",
                                     div {
@@ -400,12 +455,13 @@ pub fn DownloadHistory() -> Element {
                                     }
                                     div { class: "history-url",
                                         if !entry.artist_name.is_empty() {
-                                            "{entry.artist_name}"
+                                            if entry.track_urls.is_empty() {
+                                                "{entry.artist_name}"
+                                            } else {
+                                                "{entry.artist_name} — {entry.track_urls.len()} titre(s)"
+                                            }
                                         }
-                                        if !entry.track_title.is_empty() {
-                                            " — {entry.track_title}"
-                                        }
-                                        if entry.artist_name.is_empty() && entry.track_title.is_empty() {
+                                        if entry.artist_name.is_empty() {
                                             "Nom indisponible pour cette ancienne entrée"
                                         }
                                     }
@@ -422,8 +478,9 @@ pub fn DownloadHistory() -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::queued_playlists;
+    use super::{order_download_history, queued_playlists};
     use crate::music_download::downloader::DownloadProgress;
+    use crate::music_download::history::DownloadHistoryEntry;
 
     #[test]
     fn active_playlist_is_removed_from_upcoming_queue_once() {
@@ -452,6 +509,43 @@ mod tests {
         assert_eq!(
             queued_playlists(vec![playlist.to_string()], &progress),
             Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn history_is_newest_first_and_groups_legacy_tracks_by_playlist() {
+        let legacy_track = |url: &str, playlist_name: &str| DownloadHistoryEntry {
+            url: url.to_string(),
+            track_title: "Track".to_string(),
+            playlist_name: playlist_name.to_string(),
+            artist_name: "Artist".to_string(),
+            ..Default::default()
+        };
+        let newest_playlist = DownloadHistoryEntry {
+            url: "playlist-new".to_string(),
+            playlist_name: "Newest".to_string(),
+            track_urls: vec!["track-new-1".to_string(), "track-new-2".to_string()],
+            ..Default::default()
+        };
+
+        let ordered = order_download_history(vec![
+            legacy_track("old-1", "Older"),
+            legacy_track("new-1", "Recent"),
+            legacy_track("new-2", "Recent"),
+            newest_playlist.clone(),
+        ]);
+        let mut recent_playlist = legacy_track("new-2", "Recent");
+        recent_playlist.track_title.clear();
+        let mut older_playlist = legacy_track("old-1", "Older");
+        older_playlist.track_title.clear();
+
+        assert_eq!(
+            ordered,
+            vec![
+                newest_playlist,
+                recent_playlist,
+                older_playlist,
+            ]
         );
     }
 }

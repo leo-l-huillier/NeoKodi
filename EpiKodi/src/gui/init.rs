@@ -6,25 +6,21 @@ use tokio::sync::broadcast;
 use crate::threading::command::{Command, Event};
 use crate::threading::media_thread::launch_media_thread;
 
-use crate::gui::types::PluginSearchResult;
+use crate::gui::types::{DownloadQueue, LibraryScanStatus, MusicPlayback, PlayMode, PluginHistory};
 use crate::gui::route::Route;
-use crate::media::data::{MediaInfo, MediaType};
+use crate::media::data::MediaInfo;
 use crate::music_download::downloader::DownloadProgress;
 
 use crate::config::AppConfig;
 use crate::iptv::parser::TVChannel;
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
 pub static RELOAD_SIGNAL: OnceLock<broadcast::Sender<()>> = OnceLock::new();
 
-fn startup_commands(root_path: PathBuf) -> Vec<Command> {
+fn startup_commands() -> Vec<Command> {
     vec![
-        Command::AddSource(root_path.clone(), MediaType::Video),
-        Command::AddSource(root_path.clone(), MediaType::Audio),
-        Command::AddSource(root_path, MediaType::Image),
         Command::GetAllMedia(),
         Command::GetAllPlaylists(),
         Command::GetPluginHistory,
@@ -44,11 +40,7 @@ pub fn App() -> Element {
 
         launch_media_thread(cmd_rx, evt_tx);
 
-        let config = AppConfig::load();
-        let root_path = PathBuf::from(config.media_path);
-
-        // Initialisation scan
-        for command in startup_commands(root_path) {
+        for command in startup_commands() {
             let _ = cmd_tx.send(command);
         }
 
@@ -62,15 +54,27 @@ pub fn App() -> Element {
 
     // États globaux
     let mut media_list = use_context_provider(|| Signal::new(Vec::<MediaInfo>::new()));
+    use_context_provider(|| MusicPlayback {
+        current_audio: Signal::new(None),
+        play_mode: Signal::new(PlayMode::Sequential),
+        queue: Signal::new(Vec::new()),
+        open_album: Signal::new(None),
+        open_playlist: Signal::new(None),
+    });
     let mut download_progress = use_context_provider(|| Signal::new(DownloadProgress::default()));
-    let mut download_queue = use_context_provider(|| Signal::new(Vec::<String>::new()));
+    let mut download_queue =
+        use_context_provider(|| DownloadQueue(Signal::new(Vec::<String>::new()))).0;
+    let mut library_scan_status =
+        use_context_provider(|| LibraryScanStatus(Signal::new(String::new()))).0;
 
     // Pour recevoir le contenu d'une playlist
     let mut playlists = use_context_provider(|| Signal::new(Vec::<(i64, String)>::new()));
     let mut loaded_ids = use_context_provider(|| Signal::new(Vec::<i64>::new()));
+    let mut artists = use_context_provider(|| Signal::new(Vec::<String>::new()));
 
     // Plugin Result
-    let mut plugin_result = use_context_provider(|| Signal::new(Vec::<String>::new()));
+    let mut plugin_result =
+        use_context_provider(|| PluginHistory(Signal::new(Vec::<String>::new()))).0;
 
     let mut root_path_signal = use_context_provider(|| Signal::new(String::new()));
     let current_config = AppConfig::load();
@@ -95,10 +99,16 @@ pub fn App() -> Element {
                         match msg {
                             Event::MediaList(list) => {
                                 media_list.set(list);
+                                if backend.tx.send(Command::GetAllArtists()).is_err() {
+                                    eprintln!("Unable to request artist list after media update");
+                                }
                             }
 
                             Event::PlaylistList(list) => {
                                 playlists.set(list);
+                            }
+                            Event::ArtistList(list) => {
+                                artists.set(list);
                             }
                             Event::IDList(ids) => {
                                 loaded_ids.set(ids);
@@ -151,6 +161,12 @@ pub fn App() -> Element {
                             Event::DownloadProgress(update) => {
                                 download_progress.set(update);
                             }
+                            Event::LibraryScanFinished(result) => {
+                                library_scan_status.set(match result {
+                                    Ok(count) => format!("✅ Analyse terminée : {count} élément(s)"),
+                                    Err(error) => format!("❌ Échec de l'analyse : {error}"),
+                                });
+                            }
                             _ => {}
                         }
                     }
@@ -160,55 +176,26 @@ pub fn App() -> Element {
         }
     });
 
-    rsx! { Router::<Route> {} }
+    rsx! {
+        div {
+            Router::<Route> {}
+            crate::gui::player::PersistentMusicPlayer {}
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::startup_commands;
-    use crate::media::data::MediaType;
     use crate::threading::command::Command;
-    use std::path::PathBuf;
 
     #[test]
-    fn startup_commands_build_expected_sequence() {
-        let root_path = PathBuf::from("C:/media");
-        let commands = startup_commands(root_path.clone());
+    fn startup_commands_load_existing_data_without_scanning() {
+        let commands = startup_commands();
 
-        assert_eq!(commands.len(), 6);
-
-        assert!(matches!(
-            &commands[0],
-            Command::AddSource(path, MediaType::Video) if path == &root_path
-        ));
-        assert!(matches!(
-            &commands[1],
-            Command::AddSource(path, MediaType::Audio) if path == &root_path
-        ));
-        assert!(matches!(
-            &commands[2],
-            Command::AddSource(path, MediaType::Image) if path == &root_path
-        ));
-        assert!(matches!(commands[3], Command::GetAllMedia()));
-        assert!(matches!(commands[4], Command::GetAllPlaylists()));
-        assert!(matches!(commands[5], Command::GetPluginHistory));
-    }
-
-    #[test]
-    fn startup_commands_use_distinct_path_instances() {
-        let commands = startup_commands(PathBuf::from("C:/media"));
-
-        let paths: Vec<*const PathBuf> = commands
-            .iter()
-            .filter_map(|command| match command {
-                Command::AddSource(path, _) => Some(path as *const PathBuf),
-                _ => None,
-            })
-            .collect();
-
-        assert_eq!(paths.len(), 3);
-        assert_ne!(paths[0], paths[1]);
-        assert_ne!(paths[1], paths[2]);
-        assert_ne!(paths[0], paths[2]);
+        assert_eq!(commands.len(), 3);
+        assert!(matches!(commands[0], Command::GetAllMedia()));
+        assert!(matches!(commands[1], Command::GetAllPlaylists()));
+        assert!(matches!(commands[2], Command::GetPluginHistory));
     }
 }

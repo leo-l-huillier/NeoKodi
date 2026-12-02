@@ -44,7 +44,7 @@ impl MusicDownloader {
         urls: Vec<String>,
         album: Option<String>,
         on_progress: F,
-    )
+    ) -> Vec<String>
     where
         F: FnMut(DownloadProgress),
     {
@@ -58,7 +58,7 @@ impl MusicDownloader {
             })
             .collect();
 
-        download_all_with_progress(tasks, on_progress).await;
+        download_all_with_progress(tasks, on_progress).await
     }
 
     /// Search YouTube and download top N results
