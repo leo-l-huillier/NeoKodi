@@ -2,26 +2,26 @@
   "sources": [],
   "music_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\music-dl\\music"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
     },
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
     }
   ],
   "video_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\music-dl\\music"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
     },
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
     }
   ],
   "image_sources": [
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\music-dl\\music"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
     },
     {
-      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi"
+      "path": "C:\\Users\\leo\\Documents\\GitHub\\NeoKodi\\EpiKodi\\media\\music\\album"
     }
   ]
 }

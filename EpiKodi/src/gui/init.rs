@@ -6,9 +6,10 @@ use tokio::sync::broadcast;
 use crate::threading::command::{Command, Event};
 use crate::threading::media_thread::launch_media_thread;
 
-use crate::gui::pages::PluginSearchResult;
+use crate::gui::types::PluginSearchResult;
 use crate::gui::route::Route;
 use crate::media::data::{MediaInfo, MediaType};
+use crate::music_download::downloader::DownloadProgress;
 
 use crate::config::AppConfig;
 use crate::iptv::parser::TVChannel;
@@ -61,6 +62,8 @@ pub fn App() -> Element {
 
     // États globaux
     let mut media_list = use_context_provider(|| Signal::new(Vec::<MediaInfo>::new()));
+    let mut download_progress = use_context_provider(|| Signal::new(DownloadProgress::default()));
+    let mut download_queue = use_context_provider(|| Signal::new(Vec::<String>::new()));
 
     // Pour recevoir le contenu d'une playlist
     let mut playlists = use_context_provider(|| Signal::new(Vec::<(i64, String)>::new()));
@@ -110,6 +113,43 @@ pub fn App() -> Element {
                             Event::M3UList(channels) => {
                                 iptv_channels.set(channels);
                                 iptv_loading.set(false);
+                            }
+                            Event::TracksRenamed(count, files) => {
+                                println!("✅ {} tracks renamed successfully", count);
+                                let tx = backend.tx.clone();
+                                tx.send(Command::Reload()).unwrap();
+                            }
+                            Event::RenameError(err) => {
+                                println!("❌ Track rename error: {}", err);
+                            }
+                            Event::DownloadStarted(url) => {
+    println!("[UI] DownloadStarted received: '{}'", url);
+
+    download_queue.with_mut(|items| {
+        if let Some(index) = items
+            .iter()
+            .position(|item| item.trim() == url.trim())
+        {
+            let removed = items.remove(index);
+            println!("[UI] Removed from queue: '{}'", removed);
+        } else {
+            println!("[UI] URL not found in queue: '{}'", url);
+            println!("[UI] Current queue: {:?}", items);
+        }
+    });
+
+    download_progress.with_mut(|p| {
+        p.playlist_url = url;
+        p.current_track = 0;
+        p.total_tracks = 0;
+        p.downloaded = 0;
+        p.failed = 0;
+        p.skipped = 0;
+        p.status = "Préparation de la playlist".to_string();
+    });
+}
+                            Event::DownloadProgress(update) => {
+                                download_progress.set(update);
                             }
                             _ => {}
                         }

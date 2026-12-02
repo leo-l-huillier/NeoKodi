@@ -3,10 +3,11 @@ This file defines commands and events for media playback control.
 */
 use crate::media::data::MediaInfo;
 use crate::media::data::MediaType;
+use crate::music_download::downloader::DownloadProgress;
 use std::path::PathBuf;
 
 pub enum Command {
-    ChangeLibraryPath(PathBuf),
+    //ChangeLibraryPath(PathBuf),
 
     AddSource(PathBuf, MediaType),    // path, media type
     RemoveSource(PathBuf, MediaType), // path, media type
@@ -70,6 +71,12 @@ pub enum Command {
     GetArtistMetadataFromPlugin(String), // artist name
     GetfilmMetadataFromPlugin(String),   // artist name
     GetPluginHistory,
+
+    DownloadSong(String), // url
+    QueueDownloadPlaylist(String), // playlist URL; FIFO worker in media thread
+    SearchSong(String),   // query
+    DownloadAlbum(String),  // url
+    RenameAlbumTracks(String),  // album_path
 }
 
 pub enum Event {
@@ -82,4 +89,9 @@ pub enum Event {
     M3UList(Vec<crate::iptv::parser::TVChannel>),
     PlaylistList(Vec<(i64, String)>),
     PluginDataReceived(String),
+    TracksRenamed(usize, Vec<String>),
+    RenameError(String),
+    DownloadStarted(String),
+    DownloadProgress(DownloadProgress),
+    LibraryScanFinished(Result<usize, String>),
 }

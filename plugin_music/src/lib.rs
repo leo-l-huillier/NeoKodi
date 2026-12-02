@@ -1,11 +1,11 @@
 use plugin_api::Plugin;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use std::panic;
 use std::time::Duration;
 
-// --- STRUCTURES JSON (Pour lire la réponse de MusicBrainz) ---
+// --- STRUCTURES FOR ARTIST SEARCH ---
 #[derive(Deserialize, Debug)]
 struct ArtistSearchResult {
     artists: Vec<Artist>,
@@ -27,7 +27,69 @@ struct LifeSpan {
     end: Option<String>,
 }
 
-// --- COEUR DU PLUGIN ---
+// --- STRUCTURES FOR ALBUM/RELEASE SEARCH ---
+#[derive(Deserialize, Debug)]
+struct ReleaseSearchResult {
+    releases: Vec<Release>,
+}
+
+#[derive(Deserialize, Debug)]
+struct Release {
+    id: String,
+    title: String,
+    #[serde(rename = "track-count")]
+    track_count: Option<u32>,
+    #[serde(rename = "release-group")]
+    release_group: Option<ReleaseGroup>,
+}
+
+#[derive(Deserialize, Debug)]
+struct ReleaseGroup {
+    id: String,
+}
+
+// --- STRUCTURES FOR RELEASE WITH RECORDINGS ---
+#[derive(Deserialize, Debug)]
+struct ReleaseWithRecordings {
+    id: String,
+    title: String,
+    media: Option<Vec<Medium>>,
+}
+
+#[derive(Deserialize, Debug)]
+struct Medium {
+    tracks: Option<Vec<Track>>,
+}
+
+#[derive(Deserialize, Debug)]
+struct Track {
+    position: Option<u32>,
+    title: Option<String>,
+    #[serde(rename = "recording")]
+    recording: Option<Recording>,
+}
+
+#[derive(Deserialize, Debug)]
+struct Recording {
+    title: Option<String>,
+}
+
+// --- RESPONSE STRUCTURE FOR FRONTEND ---
+#[derive(Serialize, Debug)]
+struct AlbumTracksResponse {
+    release_id: String,
+    album_name: String,
+    track_count: u32,
+    tracks: Vec<TrackInfo>,
+}
+
+#[derive(Serialize, Debug)]
+struct TrackInfo {
+    number: u32,
+    title: String,
+}
+
+// --- CORE PLUGIN ---
 struct MusicBrainzMetadata;
 
 impl Plugin for MusicBrainzMetadata {
@@ -42,7 +104,6 @@ impl Plugin for MusicBrainzMetadata {
     }
 
     fn metadata(&self, artist_name: &str) -> String {
-        // Mouchard interne pour voir si ça marche
         println!(
             "DLL [INTERNAL]: Appel metadata() reçu pour '{}'",
             artist_name
@@ -61,7 +122,7 @@ impl Plugin for MusicBrainzMetadata {
     }
 }
 
-// --- FONCTION DE RECHERCHE HTTP (Version stable avec UREQ) ---
+// --- HTTP SEARCH FUNCTIONS (Stable version with UREQ) ---
 fn search_artist(name: &str) -> Result<String, Box<dyn std::error::Error>> {
     println!("DLL [INTERNAL]: Préparation requête...");
 
@@ -70,7 +131,7 @@ fn search_artist(name: &str) -> Result<String, Box<dyn std::error::Error>> {
         urlencoding::encode(name)
     );
 
-    // Timeout de 5s pour éviter que l'application ne gèle si internet plante
+    // Timeout de 5s for preventing app freeze
     let agent = ureq::AgentBuilder::new()
         .timeout_read(Duration::from_secs(5))
         .timeout_write(Duration::from_secs(5))
@@ -87,7 +148,6 @@ fn search_artist(name: &str) -> Result<String, Box<dyn std::error::Error>> {
             let result: ArtistSearchResult = resp.into_json()?;
 
             if let Some(artist) = result.artists.first() {
-                // Construction du texte affiché dans l'appli
                 let mut info = format!("🎵 Artiste : {}", artist.name);
                 if let Some(t) = &artist.artist_type {
                     info.push_str(&format!("\nType : {}", t));
@@ -112,14 +172,87 @@ fn search_artist(name: &str) -> Result<String, Box<dyn std::error::Error>> {
         }
         Err(e) => {
             println!("DLL [INTERNAL]: Echec HTTP -> {:?}", e);
-            // On renvoie l'erreur sous forme de texte pour qu'elle s'affiche dans l'appli
-            Ok(format!("Erreur de connexion : {:?}", e))
+            Err(Box::new(e))
         }
     }
 }
 
-// --- FONCTIONS EXPORTÉES (Le pont vers l'application) ---
-// C'est ce que l'EXE charge. J'ai ajouté name/version pour être complet.
+fn search_album_tracks(album_name: &str) -> Result<String, Box<dyn std::error::Error>> {
+    println!("DLL [INTERNAL]: Recherche d'album : {}", album_name);
+
+    let agent = ureq::AgentBuilder::new()
+        .timeout_read(Duration::from_secs(5))
+        .timeout_write(Duration::from_secs(5))
+        .build();
+
+    // Step 1: Search for release
+    let search_url = format!(
+        "https://musicbrainz.org/ws/2/release/?query=release:{}&fmt=json&limit=1",
+        urlencoding::encode(album_name)
+    );
+
+    let search_response = agent
+        .get(&search_url)
+        .set("User-Agent", "NeoKodiPlugin/1.0 (educational-purpose)")
+        .call()?;
+
+    let search_result: ReleaseSearchResult = search_response.into_json()?;
+
+    if let Some(release) = search_result.releases.first() {
+        println!("DLL [INTERNAL]: Album trouvé : {} (ID: {})", release.title, release.id);
+
+        // Step 2: Fetch full release with recordings
+        let detail_url = format!(
+            "https://musicbrainz.org/ws/2/release/{}?fmt=json&inc=recordings",
+            release.id
+        );
+
+        let detail_response = agent
+            .get(&detail_url)
+            .set("User-Agent", "NeoKodiPlugin/1.0 (educational-purpose)")
+            .call()?;
+
+        let release_detail: ReleaseWithRecordings = detail_response.into_json()?;
+
+        let mut tracks = Vec::new();
+
+        if let Some(media_list) = release_detail.media {
+            for medium in media_list {
+                if let Some(track_list) = medium.tracks {
+                    for track in track_list {
+                        if let Some(pos) = track.position {
+                            let title = track.title
+                                .or_else(|| track.recording.and_then(|r| r.title))
+                                .unwrap_or_else(|| format!("Track {}", pos));
+                            tracks.push(TrackInfo {
+                                number: pos,
+                                title,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        let response = AlbumTracksResponse {
+            release_id: release_detail.id,
+            album_name: release_detail.title,
+            track_count: tracks.len() as u32,
+            tracks,
+        };
+
+        Ok(serde_json::to_string(&response)?)
+    } else {
+        Ok(serde_json::to_string(&AlbumTracksResponse {
+            release_id: String::new(),
+            album_name: album_name.to_string(),
+            track_count: 0,
+            tracks: vec![],
+        })?)
+    }
+}
+
+// --- EXPORTED FUNCTIONS (The bridge to the application) ---
 
 fn to_c_string(s: String) -> *mut c_char {
     CString::new(s).unwrap_or_default().into_raw()
@@ -137,7 +270,6 @@ pub extern "C" fn version() -> *mut c_char {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn plugin_type() -> *mut c_char {
-    // Sécurité anti-crash
     let result = panic::catch_unwind(|| {
         let p = MusicBrainzMetadata;
         p.plugin_type()
@@ -150,8 +282,6 @@ pub extern "C" fn plugin_type() -> *mut c_char {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn metadata(name_ptr: *const c_char) -> *mut c_char {
-    // 🛡️ FILET DE SÉCURITÉ CRITIQUE
-    // Empêche le plugin de faire crasher toute l'application en cas de panique
     let result = panic::catch_unwind(|| {
         let artist_name = unsafe {
             if name_ptr.is_null() {
@@ -168,6 +298,46 @@ pub unsafe extern "C" fn metadata(name_ptr: *const c_char) -> *mut c_char {
     match result {
         Ok(s) => to_c_string(s),
         Err(_) => to_c_string("💥 ERREUR INTERNE DU PLUGIN".to_string()),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn album_tracks(album_name_ptr: *const c_char) -> *mut c_char {
+    let result = panic::catch_unwind(|| {
+        let album_name = unsafe {
+            if album_name_ptr.is_null() {
+                "Unknown"
+            } else {
+                CStr::from_ptr(album_name_ptr).to_str().unwrap_or("Unknown")
+            }
+        };
+
+        match search_album_tracks(album_name) {
+            Ok(json) => json,
+            Err(e) => {
+                let response = AlbumTracksResponse {
+                    release_id: String::new(),
+                    album_name: album_name.to_string(),
+                    track_count: 0,
+                    tracks: vec![],
+                };
+                println!("DLL [INTERNAL]: Album search error: {}", e);
+                serde_json::to_string(&response).unwrap_or_default()
+            }
+        }
+    });
+
+    match result {
+        Ok(s) => to_c_string(s),
+        Err(_) => to_c_string(
+            serde_json::json!({
+                "release_id": "",
+                "album_name": "",
+                "track_count": 0,
+                "tracks": []
+            })
+            .to_string(),
+        ),
     }
 }
 

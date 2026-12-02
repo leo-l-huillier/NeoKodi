@@ -7,7 +7,11 @@ use super::command::Event;
 use crate::library::media_library::MediaLibrary;
 use crate::media::data::MediaType;
 
+use crate::music_download::lidarr::LidarrClient;
 use crate::music_download::MusicDownloader;
+use crate::constants::{LIDARR_URL, LIDARR_API_KEY, LIDARR_ROOT_FOLDER, LIDARR_QUALITY_PROFILE_ID, LIDARR_METADATA_PROFILE_ID};
+
+
 
 use crate::plugin::plugin_manager::PluginManager;
 
@@ -20,59 +24,175 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
     let lib_thread = Arc::clone(&library);
     let mut plugin_manager = PluginManager::new();
     plugin_manager.load_plugins();
+    let plugin_manager = Arc::new(Mutex::new(plugin_manager));
 
     // let media_thread =
     thread::spawn(move || {
         let mut library = lib_thread.lock().unwrap();
         library.init();
 
-        
-
-        // Create it once (e.g. store it in your app state like MediaLibrary)
-        thread::spawn(move || {
-            // Create a tokio runtime for this thread
-            let rt = tokio::runtime::Runtime::new().unwrap();
-            
-            rt.block_on(async move {
-                let downloader = MusicDownloader::new();
-                
-                downloader.download(
-                    vec!["https://music.youtube.com/playlist?list=OLAK5uy_npeWPzDXD8RMe3nFy-nQhPL3U-jOxoJIg".to_string()],
-                    None
-                ).await;
-                
-                downloader.search_and_download("lofi hip hop", 3, None).await;
-            });
-        });
-
         // ----TESTS----
+        //         let mut downloader = MusicDownloader::new();
+        //                 thread::spawn(move || {
+        //     // Create a tokio runtime for this thread
+        //     let rt = tokio::runtime::Runtime::new().unwrap();
+            
+        //     rt.block_on(async move {
+
+
+        //         // let lidarr = LidarrClient::new(LIDARR_URL, LIDARR_API_KEY);
+
+        //         // lidarr.add_artist("nujabes", LIDARR_ROOT_FOLDER).await;
+
+        //         // // Or just trigger missing downloads
+        //         // lidarr.download_all_missing().await;
+
+        //         // let downloader = MusicDownloader::new();
+
+
+        //     //  downloader.clear_history();
+
+        //         let to_download = vec![
+        //         "https://music.youtube.com/playlist?list=OLAK5uy_kz-1gUDe06jW7WEaa40gcTz38rihMuAzA".to_string(),
+        //         "https://music.youtube.com/playlist?list=OLAK5uy_nIJwD3RQ_TE5__OHi38nKMAzqiQO0kMbc".to_string(),
+        //         "https://music.youtube.com/playlist?list=OLAK5uy_kuK1ARRMlYf4cu68la2kIUz8Ji2KIoT0c".to_string(),
+        //         "".to_string(),
+        //         "".to_string(),
+        //         "".to_string(),
+        //         "".to_string(),
+        //         "".to_string(),
+        //         "".to_string(),
+        //         ];
+        //         for url in to_download {
+        //             downloader.download(vec![url], None).await;
+        //         }
+
+               
+
+        //         // Just preview before downloading
+        //        // let preview = downloader.preview_url("https://music.youtube.com/playlist?list=OLAK5uy_lpGxcgf0Q_650pmmyBiGQgG9nZ6DuzdJQ").await;
+
+        //         // Search for an album
+        //         // let results = downloader.search_albums("this is for").await;
+
+        //         // //for title, url in results
+        //         // for (title, url) in results {
+        //         //      downloader.preview_url(url.as_str()).await;
+        //         // }
+ 
+                
+
+        //         // Search + auto-preview + get URL back
+        //         /*if let Some(url) = downloader.search_album_with_preview("Daft Punk").await {
+        //             downloader.download(vec![url], None).await;
+        //         }*/
+                
+               
+                
+        //     });
+        // });
+
         //library.play_id(3);
         //library.update_media_status_and_time(1, PLAYING, 100.0);
 
         drop(library);
+
+        let (download_queue_tx, download_queue_rx) = mpsc::channel::<String>();
+        let download_events = evt_tx.clone();
+        thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async move {
+                let downloader = MusicDownloader::new();
+                while let Ok(url) = download_queue_rx.recv() {
+                    let url_cloned = url.clone();
+                     println!("[QUEUE] Starting playlist: {}", url);
+                    let _ = download_events.send(Event::DownloadStarted(url.clone()));
+                    let events = download_events.clone();
+                    downloader
+                        .download_with_progress(vec![url], None, move |progress| {
+                            let _ = events.send(Event::DownloadProgress(progress));
+                        })
+                        .await;
+                     println!("[QUEUE] Finished playlist: {}", url_cloned);
+                }
+            });
+        });
 
         loop {
             // TODO handle errors
             match cmd_rx.recv() {
                 // le mutex se drop en sortant du scope
 
-                //TODO - virer cette merde
-                // this thing is a heresy.... can't stay like this
-                Ok(Command::ChangeLibraryPath(path)) => {
-                    // println!("🔄 REÇU COTÉ BACKEND : CHANGEMENT DE RACINE vers {:?}", path);
-                    let mut library = lib_thread.lock().unwrap();
+// ========== MUSIC DOWNLOAD COMMANDS ==========
 
-                    library.clear();
 
-                    evt_tx.send(Event::MediaList(Vec::new())).unwrap();
+                Ok(Command::QueueDownloadPlaylist(playlist_url)) => {
+                    if download_queue_tx.send(playlist_url).is_err() {
+                        eprintln!("Playlist download worker is no longer available");
+                    }
+                }
+                
 
-                    library.add_source(path.clone(), MediaType::Video);
-                    library.add_source(path.clone(), MediaType::Audio);
-                    library.add_source(path, MediaType::Image);
+                Ok(Command::DownloadSong(song_link)) => {
+                    thread::spawn(move || {
+                        // Create a tokio runtime for this thread
+                        let rt = tokio::runtime::Runtime::new().unwrap();
+                        
+                        rt.block_on(async move {
+                            let downloader = MusicDownloader::new();
+                            
+                            downloader.download(
+                                vec![song_link],
+                                None
+                            ).await;
 
-                    evt_tx
-                        .send(Event::MediaList(library.get_all_media()))
-                        .unwrap();
+                        });
+                    });
+
+                }
+
+                Ok(Command::SearchSong(song_name)) => {
+                    thread::spawn(move || {
+                        // Create a tokio runtime for this thread
+                        let rt = tokio::runtime::Runtime::new().unwrap();
+                        
+                        rt.block_on(async move {
+                            let downloader = MusicDownloader::new();
+                            
+                            let results = downloader.search_and_download(song_name.as_str(), 1, None).await;
+                            
+                        });
+                    });
+                }
+
+                Ok(Command::DownloadAlbum(album_name)) => {
+                    thread::spawn(move || {
+                        // Create a tokio runtime for this thread
+                        let rt = tokio::runtime::Runtime::new().unwrap();
+
+                        rt.block_on(async move {
+                            let downloader = MusicDownloader::new();
+
+                            let _ = downloader.search_and_download(album_name.as_str(), 2, None);
+
+                        });
+                    });
+                }
+
+                Ok(Command::RenameAlbumTracks(album_path)) => {
+                    let evt_tx = evt_tx.clone();
+                    let pm = Arc::clone(&plugin_manager);
+                    thread::spawn(move || {
+                        let mut plugin_manager_lock = pm.lock().unwrap();
+                        match crate::music_download::rename::rename_album_tracks(&album_path, &mut *plugin_manager_lock) {
+                            Ok((count, renamed_files)) => {
+                                evt_tx.send(Event::TracksRenamed(count, renamed_files)).unwrap();
+                            }
+                            Err(e) => {
+                                evt_tx.send(Event::RenameError(format!("Rename failed: {}", e))).unwrap();
+                            }
+                        }
+                    });
                 }
 
                 Ok(Command::AddSource(path, media_type)) => {
@@ -90,7 +210,11 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
                 Ok(Command::GetAllMedia()) => {
                     let library = lib_thread.lock().unwrap();
                     let media_list = library.get_all_media();
+                    // eprintln!("Media List: {:?}", media_list);
                     evt_tx.send(Event::MediaList(media_list)).unwrap();
+
+                    //print the media list for debugging
+                    
                 }
 
                 Ok(Command::GetMediaFromPath(path)) => {
@@ -119,9 +243,20 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
 
                 Ok(Command::Reload()) => {
                     let mut library = lib_thread.lock().unwrap();
-                    library.reload();
-                    let media_list = library.get_all_media();
-                    evt_tx.send(Event::MediaList(media_list)).unwrap();
+                    match library.reload() {
+                        Ok(count) => {
+                            let media_list = library.get_all_media();
+                            evt_tx.send(Event::MediaList(media_list)).unwrap();
+                            evt_tx
+                                .send(Event::LibraryScanFinished(Ok(count)))
+                                .unwrap();
+                        }
+                        Err(error) => {
+                            evt_tx
+                                .send(Event::LibraryScanFinished(Err(error)))
+                                .unwrap();
+                        }
+                    }
                 }
 
                 Ok(Command::Play(id)) => {
@@ -251,16 +386,18 @@ pub fn launch_media_thread(cmd_rx: mpsc::Receiver<Command>, evt_tx: mpsc::Sender
                             .unwrap();
                     } else {
                         drop(lib);
-                        let response = plugin_manager.get_metadata(name.as_str());
+                        let mut pm = plugin_manager.lock().unwrap();
+                        let response = pm.get_metadata(name.as_str());
 
                         let mut lib = lib_thread.lock().unwrap();
-                        let _ = lib.database.save_artist_metadata(&name, &response);
+                        // let _ = lib.database.save_artist_metadata(&name, &response);
                         evt_tx.send(Event::PluginDataReceived(response)).unwrap();
                     }
                 }
 
                 Ok(Command::GetfilmMetadataFromPlugin(name)) => {
-                    let response = plugin_manager.get_film_metadata(name.as_str());
+                    let mut pm = plugin_manager.lock().unwrap();
+                    let response = pm.get_film_metadata(name.as_str());
                     evt_tx.send(Event::PluginDataReceived(response)).unwrap();
                 }
 

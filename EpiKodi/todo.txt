@@ -4,15 +4,48 @@
 
 IMPORTANT
 
+MUSIC FEATURE
+
+TODO: add artists to database
+
+TODO: add un historique d'ecoute
+
+TODO: rajouter des titres liké
+
+TODO: get artist recupere la list des artistes qu'on a recuperer
+get une image recente d'une api ou une image stocker avant (la derniere image de l'api)
+
+TODO: get album sors la list des albums 
+
+TODO: get artists albums
+sors la list des albums d'un artist
+
+TODO: gerer les changement ds la db et pas etre obliger de la reecrire a chaque fois
+
+
+MUSIC FRONT
+
+TODO: add historique et des recommandations sur la page de garde 
+(au debut les recommandations juste au hasard)
+
+
+TODO: faire en sorte que les albums se telechargent dans le bon ordre (reste dans le bon ordre)
+
+TODO: pouvoir rechercher des albums
+TODO: checker si un album existe avant de le telecharger genre regarder le resultat de la recherche ? genre afficher la pochette
+
 TODO: connect music donwload to main app and gui
 
-TODO: checker si un album existe avant de le telecharger genre regarder le resultat de la recherche ? genre afficher la pochette
+
 
 TODO: 
 add the artists, album, song display in gui
 add the artist and album info for songs in db
 
-TODO: add thumbnails to albums
+
+
+
+TODO: add thumbnails to playlists
 
 TODO: add a section for devs in the app, add the logs in it
 

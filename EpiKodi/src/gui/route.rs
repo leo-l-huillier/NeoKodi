@@ -1,5 +1,12 @@
-use super::pages::*;
 use dioxus::prelude::*;
+use crate::gui::home::Home;
+use crate::gui::video::Video;
+use crate::gui::image::Image;
+use crate::gui::music::Music;
+use crate::gui::plugin::Plugin;
+use crate::gui::settings::Settings;
+use crate::gui::misc::{Series, Iptv, PageNotFound};
+use crate::gui::download_history::DownloadHistory;
 
 #[derive(Routable, Clone)]
 #[rustfmt::skip]
@@ -7,14 +14,16 @@ pub enum Route {
     #[route("/")]
     Home {},
 
-    #[route("/Videos")]
-    Videos {},
+    #[route("/videos")]
+    Video {},
 
     #[route("/images")]
-    Images {},
+    Image {},
 
     #[route("/music")]
     Music {},
+    #[route("/music/downloads")]
+    DownloadHistory {},
 
     #[route("/series")]
     Series {},
@@ -22,13 +31,15 @@ pub enum Route {
     #[route("/iptv")]
     Iptv {},
 
-    // 👇 VOILÀ CELUI QUI MANQUAIT
-    #[route("/Plugins")]
-    Plugins {},
+    #[route("/plugins")]
+    Plugin {},
 
     #[route("/settings")]
     Settings {},
 
+
+
     #[route("/:..route")]
+    
     PageNotFound { route: Vec<String> },
 }

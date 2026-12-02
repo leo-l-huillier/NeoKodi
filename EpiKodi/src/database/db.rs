@@ -55,6 +55,13 @@ impl DB {
             [],
         )?;
         self.conn.execute(
+            "DELETE FROM artist_metadata
+             WHERE lower(trim(info)) LIKE 'error searching for %'
+                OR lower(info) LIKE '%api returned status:%'
+                OR lower(trim(info)) = 'artist not found'",
+            [],
+        )?;
+        self.conn.execute(
             "
                 CREATE TABLE IF NOT EXISTS media (
                     id INTEGER PRIMARY KEY,
@@ -152,6 +159,7 @@ impl DB {
     }
 
     pub fn get_all_media(&mut self) -> Result<&Vec<MediaRow>> {
+        self.media_rows.clear();
         let mut stmt = self
             .conn
             .prepare("SELECT id, path, title, duration, media_type, time_stop FROM media")?;
@@ -444,6 +452,10 @@ impl DB {
     //========= PLAYLIST TABLE METHODS========
 
     pub fn save_artist_metadata(&self, name: &str, info: &str) -> Result<()> {
+        if is_failed_artist_metadata(info) {
+            return Ok(());
+        }
+
         self.conn.execute(
             "INSERT OR REPLACE INTO artist_metadata (artist_name, info, last_updated) VALUES (?1, ?2, CURRENT_TIMESTAMP)",
             (name, info),
@@ -455,8 +467,11 @@ impl DB {
         let mut stmt = self
             .conn
             .prepare("SELECT info FROM artist_metadata ORDER BY last_updated ASC")?;
-        let rows = stmt.query_map([], |row| row.get(0))?;
-        Ok(rows.filter_map(|r| r.ok()).collect())
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        Ok(rows
+            .filter_map(|row| row.ok())
+            .filter(|info| !is_failed_artist_metadata(info))
+            .collect())
     }
 
     //========TESTING PURPOSES ONLY========
@@ -472,6 +487,13 @@ impl DB {
         self.insert_media("path/to/media3.jpg", "Sample Media 3", 0.0, "image")?;
         Ok(())
     }
+}
+
+fn is_failed_artist_metadata(info: &str) -> bool {
+    let normalized = info.trim().to_ascii_lowercase();
+    normalized.starts_with("error searching for ")
+        || normalized.contains("api returned status:")
+        || normalized == "artist not found"
 }
 
 #[cfg(test)]
@@ -515,6 +537,41 @@ mod tests {
 
         assert_eq!(media.len(), 1);
         assert_eq!(media[0].path, "path/to/video.mp4");
+
+        assert_eq!(db.get_all_media().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn artist_metadata_history_omits_failed_responses() {
+        let mut db = create_test_db();
+        let failed_response =
+            "Error searching for 'NMIXX': API returned status: 503 Service Unavailable";
+
+        db.conn
+            .execute(
+                "INSERT INTO artist_metadata (artist_name, info) VALUES (?1, ?2)",
+                ("NMIXX", failed_response),
+            )
+            .unwrap();
+        db.save_artist_metadata("Successful artist", "Artist metadata")
+            .unwrap();
+        db.save_artist_metadata("Failed artist", failed_response)
+            .unwrap();
+        db.init_db().unwrap();
+
+        assert_eq!(
+            db.get_all_artist_metadata().unwrap(),
+            vec!["Artist metadata".to_string()]
+        );
+        let failed_rows: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM artist_metadata WHERE artist_name = 'NMIXX'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(failed_rows, 0);
     }
 
     #[test]

@@ -4,9 +4,9 @@ use std::ffi::{CStr, CString};
 use std::fs;
 use std::path::PathBuf;
 
-// Assure-toi que ces types sont bien définis dans functions.rs
 use super::functions::GetArtistMetadataFunc;
 use super::functions::GetFilmMetadataFunc;
+use super::functions::GetAlbumTracksFunc;
 use super::functions::PluginTypeFunc;
 
 use crate::constants::LOG_FILE;
@@ -148,7 +148,6 @@ impl PluginManager {
         let logger = Logger::new(LOG_FILE);
         let c_film = CString::new(film).unwrap();
 
-        // 👇 DEBUG : Combien de plugins de films sont chargés ?
         println!(
             "🎞️ [MANAGER] Nombre de plugins 'film' chargés : {}",
             self.film_metadata_libs.len()
@@ -186,5 +185,46 @@ impl PluginManager {
         }
         println!("❌ [MANAGER] Aucun plugin n'a trouvé le film (ou aucun plugin chargé).");
         return "film not found".to_string();
+    }
+
+    pub fn get_album_metadata(&mut self, album: &str) -> String {
+        let logger = Logger::new(LOG_FILE);
+        let c_album = CString::new(album).unwrap();
+
+        println!(
+            "🎵 [MANAGER] Nombre de plugins 'metadata' chargés : {}",
+            self.metadata_libs.len()
+        );
+
+        for lib in &self.metadata_libs {
+            unsafe {
+                let get_album_tracks: Result<Symbol<GetAlbumTracksFunc>, _> =
+                    lib.get(b"album_tracks\0");
+
+                match get_album_tracks {
+                    Ok(func) => {
+                        println!("🚀 [MANAGER] Appel de la DLL MusicBrainz pour album '{}'...", album);
+                        let tracks_ptr = func(c_album.as_ptr());
+                        let result = CStr::from_ptr(tracks_ptr)
+                            .to_str()
+                            .unwrap_or("Error UTF8");
+
+                        println!("📥 [MANAGER] Réponse de la DLL : {}", result);
+
+                        return result.to_string();
+                    }
+                    Err(e) => {
+                        logger.debug(&format!(
+                            "ℹ️ 'album_tracks' function not found: {}",
+                            e
+                        ));
+                        continue;
+                    }
+                }
+            }
+        }
+        println!("❌ [MANAGER] Aucun plugin n'a trouvé les pistes de l'album.");
+        // Return empty JSON response
+        return r#"{"release_id":"","album_name":"","track_count":0,"tracks":[]}"#.to_string();
     }
 }

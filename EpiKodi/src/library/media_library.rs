@@ -20,6 +20,7 @@ use std::path::PathBuf;
 use std::sync::RwLock;
 
 use crate::logger::logger::Logger;
+use crate::library::sources::LibraryConfig;
 
 lazy_static! {
     // Une liste de MediaInfo, protégée par un verrou (RwLock) pour que les threads ne se marchent pas dessus.
@@ -49,21 +50,21 @@ impl MediaLibrary {
     }
 
     pub fn init(&mut self) {
-        // scan the libraries
-        self.database.init_db().unwrap();
-        self.scan_lib.scan_libraries();
+        if let Err(error) = self.database.init_db() {
+            Logger::new(LOG_FILE).error(&format!("Unable to initialize media database: {error}"));
+            return;
+        }
 
-        // update the database
-        self.database
-            .upsert_media_from_scan(self.scan_lib.scan.clone())
-            .unwrap(); //TODO: ce clone me fait chier, il faudrait qu'on utilise juste scan (ca serait meme mieux si on donne la valeur direct comme ca il se fait drop (on en a plus besoin ) et mm en terme de performance c'est pas terrible parce que c'est un gros object )
-        self.database
-            .cleanup_missing_media(self.scan_lib.scan.clone())
-            .unwrap(); // TODO to implement, shuld be called every scans
-        self.database.get_all_media().unwrap();
-        //self.database.print_media_rows();
+        if let Err(error) = self.load_media_from_database() {
+            Logger::new(LOG_FILE).error(&format!("Unable to load media database: {error}"));
+        }
+    }
 
-        for row in self.database.media_rows.iter() {
+    fn load_media_from_database(&mut self) -> rusqlite::Result<()> {
+        self.database.get_all_media()?;
+        self.items.clear();
+
+        for row in &self.database.media_rows {
             let media: Box<dyn Media> = match row.media_type {
                 MediaType::Audio => Box::new(Audio::new(
                     row.id,
@@ -87,11 +88,25 @@ impl MediaLibrary {
             };
             self.items.insert(row.id, media);
         }
+
+        Ok(())
     }
 
-    pub fn reload(&mut self) {
-        let logger = Logger::new(LOG_FILE);
-        self.init();
+    pub fn reload(&mut self) -> Result<usize, String> {
+        self.scan_lib.scan.clear();
+        self.scan_lib.scan_libraries();
+
+        let scanned_media = self.scan_lib.scan.clone();
+        self.database
+            .upsert_media_from_scan(scanned_media.clone())
+            .map_err(|error| format!("Unable to update media database: {error}"))?;
+        self.database
+            .cleanup_missing_media(scanned_media)
+            .map_err(|error| format!("Unable to remove missing media: {error}"))?;
+        self.load_media_from_database()
+            .map_err(|error| format!("Unable to reload media database: {error}"))?;
+
+        Ok(self.items.len())
     }
 
     pub fn update_media_status_and_time(
@@ -288,23 +303,29 @@ impl MediaLibrary {
     }
 
     pub fn add_source(&mut self, path: PathBuf, media_type: MediaType) {
+        if source_is_registered(&self.scan_lib.libraries, &path, &media_type) {
+            return;
+        }
+
         match media_type {
             MediaType::Audio => self.scan_lib.libraries.add_audio_source(path),
             MediaType::Video => self.scan_lib.libraries.add_video_source(path),
             MediaType::Image => self.scan_lib.libraries.add_image_source(path),
         }
 
-        self.reload();
     }
 
     pub fn remove_source(&mut self, path: PathBuf, media_type: MediaType) {
+        if !source_is_registered(&self.scan_lib.libraries, &path, &media_type) {
+            return;
+        }
+
         match media_type {
             MediaType::Audio => self.scan_lib.libraries.remove_audio_source(path),
             MediaType::Video => self.scan_lib.libraries.remove_video_source(path),
             MediaType::Image => self.scan_lib.libraries.remove_image_source(path),
         }
 
-        self.reload();
     }
 
     pub fn get_media_from_path(&mut self, path: PathBuf) -> Vec<MediaInfo> {
@@ -435,10 +456,46 @@ impl MediaLibrary {
     }
 }
 
+fn source_is_registered(libraries: &LibraryConfig, path: &Path, media_type: &MediaType) -> bool {
+    let sources = match media_type {
+        MediaType::Audio => &libraries.music_sources,
+        MediaType::Video => &libraries.video_sources,
+        MediaType::Image => &libraries.image_sources,
+    };
+
+    sources
+        .iter()
+        .any(|source| source.path.as_path() == path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn source_registration_is_checked_per_media_type() {
+        let path = PathBuf::from("/media");
+        let libraries = LibraryConfig {
+            sources: Vec::new(),
+            music_sources: vec![crate::library::sources::MediaSource {
+                path: path.clone(),
+            }],
+            video_sources: Vec::new(),
+            image_sources: Vec::new(),
+        };
+
+        assert!(source_is_registered(
+            &libraries,
+            &path,
+            &MediaType::Audio
+        ));
+        assert!(!source_is_registered(
+            &libraries,
+            &path,
+            &MediaType::Video
+        ));
+    }
 
     struct TestMedia {
         path: String,

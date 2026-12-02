@@ -69,6 +69,7 @@ impl Scan {
         self.debug_print_items();
     }
 
+    //=============================================================================================================
     fn scan_audio_libraries(&mut self, folder: &Path) {
         if let Ok(entries) = fs::read_dir(folder) {
             for entry in entries.flatten() {
